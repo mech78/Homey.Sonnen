@@ -1836,7 +1836,8 @@
         }
       },
       "energy": {
-        "cumulative": true
+        "cumulative": true,
+        "excludedByDefault": true
       },
       "id": "sonnenbatterie_householdmeter"
     },
