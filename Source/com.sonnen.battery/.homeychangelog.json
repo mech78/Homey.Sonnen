@@ -348,5 +348,12 @@
     "da": "Husholdningsenheden ekskluderes nu som standard fra Energi på Homey v13.6.0 eller nyere og tælles ikke længere dobbelt sammen med nethedenheden. Afhængighedsopdateringer.",
     "nl": "Het huishoudenapparaat wordt op Homey v13.6.0 of nieuwer standaard uitgesloten van Energie en niet meer dubbel naast het netapparaat geteld. Afhankelijkheidsupdates.",
     "sv": "Hushållsenheten exkluderas nu som standard från Energi på Homey v13.6.0 eller senare och räknas inte längre dubbelt bredvid nätenheten. Uppdateringar av beroenden."
+  },
+  "3.0.0": {
+    "en": "New optional sonnenBatterie EMS control device: a separate control-only companion device (target_power + target_power_mode + state of charge mirror) for Flows and EMS apps, while the battery device stays unchanged and the Energy tab keeps a single battery. Requires Homey v13.6.0 or later.",
+    "de": "Neues optionales sonnenBatterie-EMS-Steuergerät: ein separates reines Steuergerät (target_power + target_power_mode + Ladezustandsspiegel) für Flows und EMS-Apps, während das Batteriegerät unverändert bleibt und der Energie-Tab eine einzige Batterie führt. Erfordert Homey v13.6.0 oder höher.",
+    "da": "Nyt valgfrit sonnenBatterie EMS-styreenhed: en separat ren styreenhed (target_power + target_power_mode + spejl af opladningstilstanden) til flows og EMS-apps, mens batterienheden forbliver uændret og Energi-fanen kun viser ét batteri. Kræver Homey v13.6.0 eller nyere.",
+    "nl": "Nieuw optioneel sonnenBatterie EMS-stuurapparaat: een apart zuiver stuurapparaat (target_power + target_power_mode + spiegeling van de laadtoestand) voor flows en EMS-apps, terwijl het batterijapparaat ongewijzigd blijft en het Energie-tabblad één batterij toont. Vereist Homey v13.6.0 of nieuwer.",
+    "sv": "Ny valfri sonnenBatterie EMS-styrenhet: en separat ren styrenhet (target_power + target_power_mode + spegling av laddningsnivån) för flöden och EMS-appar, medan batterienheten förblir oförändrad och Energie-fliken visar ett enda batteri. Kräver Homey v13.6.0 eller senare."
   }
 }
