@@ -23,7 +23,7 @@ Also you can associate your solar panel with your home's roof zone, your grid de
 
 Instead of using this app's derived devices also dedicated apps providing smart meter or solar panel/inverter devices can be used.
 However when having multiple devices providing the same type of data, be sure to exclude all but one from Energy tab by using the device's "Exclude from Energy" setting.
-Also consider excluding the household device from Energy. 
+The household device is excluded from Energy by default (requires Homey firmware v13.6.0 or later; on older firmware exclude it manually via the device's "Exclude from Energy" setting).
 
 
 Please visit the application's settings page, after installing this application. Configuration fields are mandatory. 

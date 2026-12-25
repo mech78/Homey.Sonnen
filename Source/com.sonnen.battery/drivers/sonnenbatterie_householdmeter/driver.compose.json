@@ -25,6 +25,7 @@
     }
   },
   "energy": {
-    "cumulative": true
+    "cumulative": true,
+    "excludedByDefault": true
   }
 }

@@ -341,5 +341,12 @@
     "da": "Lokaliseringsrettelser: Alle 16 Eclipse LED-ring-tilstande oversættes nu, og pladsholderne i Time-of-Use pause-flowkortene viser ikke længere kopieret 'opladningsbegivenhed'-tekst; de hollandske tekster er nu gennemført hollandske.",
     "nl": "Lokalisatiecorrecties: alle 16 Eclipse LED-ring-statussen worden nu vertaald en de placeholders van de Time-of-Use pauze-flowkaarten tonen geen gekopieerde 'laadmoment'-tekst meer; de Nederlandse teksten zijn nu consequent Nederlands.",
     "sv": "Lokaliseringskorrigeringar: Alla 16 Eclipse LED-ring-tillstånd översätts nu, och platshållarna i Time-of-Use paus-flödeskorten visar inte längre kopierad 'laddningstillfälle'-text; de nederländska texterna är nu konsekvent nederländska."
+  },
+  "2.10.0": {
+    "en": "The household device is now excluded from Energy by default on Homey v13.6.0 or later, so it no longer counts twice next to the grid device. Dependency updates.",
+    "de": "Das Haushaltsgerät wird ab Homey v13.6.0 standardmäßig vom Energie-Tab ausgeschlossen und nicht mehr doppelt neben dem Netzgerät gezählt. Abhängigkeits-Updates.",
+    "da": "Husholdningsenheden ekskluderes nu som standard fra Energi på Homey v13.6.0 eller nyere og tælles ikke længere dobbelt sammen med nethedenheden. Afhængighedsopdateringer.",
+    "nl": "Het huishoudenapparaat wordt op Homey v13.6.0 of nieuwer standaard uitgesloten van Energie en niet meer dubbel naast het netapparaat geteld. Afhankelijkheidsupdates.",
+    "sv": "Hushållsenheten exkluderas nu som standard från Energi på Homey v13.6.0 eller senare och räknas inte längre dubbelt bredvid nätenheten. Uppdateringar av beroenden."
   }
 }
