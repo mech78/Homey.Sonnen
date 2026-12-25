@@ -1,6 +1,6 @@
 {
   "id": "com.sonnen.battery",
-  "version": "2.10.0",
+  "version": "3.0.0",
   "compatibility": ">=13.6.0",
   "sdk": 3,
   "platforms": [
