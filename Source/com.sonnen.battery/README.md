@@ -2,7 +2,7 @@
 
 Adds support for Sonnen Batterie - Time of Use (ToU), Prognosis Charging and much more
 
-## Homey Energy: target_power / target_power_mode (Homey >= 12.13.0)
+## Homey Energy: target_power / target_power_mode (Homey >= 13.6.0)
 
 The battery device supports Homey's standardized energy control capabilities. They
 are **hidden from the device UI** on purpose (the first tab would otherwise expose a
