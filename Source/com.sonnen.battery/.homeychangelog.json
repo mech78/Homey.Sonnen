@@ -348,5 +348,12 @@
     "da": "Husholdningsenheden ekskluderes nu som standard fra Energi på Homey v13.6.0 eller nyere og tælles ikke længere dobbelt sammen med nethedenheden. Afhængighedsopdateringer.",
     "nl": "Het huishoudenapparaat wordt op Homey v13.6.0 of nieuwer standaard uitgesloten van Energie en niet meer dubbel naast het netapparaat geteld. Afhankelijkheidsupdates.",
     "sv": "Hushållsenheten exkluderas nu som standard från Energi på Homey v13.6.0 eller senare och räknas inte längre dubbelt bredvid nätenheten. Uppdateringar av beroenden."
+  },
+  "3.0.0": {
+    "en": "New optional sonnenBatterie EMS control device: control charging/discharging via target power (slider, flows, EMS apps) and mirror the battery's state of charge, power, charging state and energy meters — while staying out of the Energy tab by default. Requires Homey v13.6.0 or later.",
+    "de": "Neues optionales sonnenBatterie-EMS-Steuergerät: Laden/Entladen über Zielleistung steuern (Slider, Flows, EMS-Apps) und Ladestand, Leistung, Ladestatus und Energiezähler der Batterie spiegeln — standardmäßig ohne Eintrag im Energie-Tab. Erfordert Homey v13.6.0 oder höher.",
+    "da": "Ny valfri sonnenBatterie EMS-styreenhed: styr opladning/afladning via måleffekt (slider, flows, EMS-apps) og spejl batteriets opladningstilstand, effekt, ladestatus og energimålere — som standard uden for Energi-fanen. Kræver Homey v13.6.0 eller nyere.",
+    "nl": "Nieuw optioneel sonnenBatterie EMS-stuurapparaat: laad/ontlaad sturen via streefvermogen (slider, flows, EMS-apps) en de laadtoestand, het vermogen, de laadstatus en de energiemeters van de batterij spiegelen — standaard buiten het Energie-tabblad. Vereist Homey v13.6.0 of nieuwer.",
+    "sv": "Ny valfri sonnenBatterie EMS-styrenhet: styr laddning/urladdning via måleffekt (reglage, flöden, EMS-appar) och spegla batteriets laddningsnivå, effekt, laddningstillstånd och energimätare — som standard utanför Energie-fliken. Kräver Homey v13.6.0 eller senare."
   }
 }
