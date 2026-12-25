@@ -348,5 +348,12 @@
     "da": "Husholdningsenheden ekskluderes nu som standard fra Energi på Homey v13.6.0 eller nyere og tælles ikke længere dobbelt sammen med nethedenheden. Afhængighedsopdateringer.",
     "nl": "Het huishoudenapparaat wordt op Homey v13.6.0 of nieuwer standaard uitgesloten van Energie en niet meer dubbel naast het netapparaat geteld. Afhankelijkheidsupdates.",
     "sv": "Hushållsenheten exkluderas nu som standard från Energi på Homey v13.6.0 eller senare och räknas inte längre dubbelt bredvid nätenheten. Uppdateringar av beroenden."
+  },
+  "3.0.0": {
+    "en": "New opt-in device setting 'EMS power control': adds target power control (target_power + target_power_mode) to the sonnenBatterie device, letting Flows and EMS apps control charging/discharging; leaving control restores the previous operating mode. Requires Homey v13.6.0 or later.",
+    "de": "Neue optionale Geräteeinstellung 'EMS power control': fügt dem sonnenBatterie-Gerät die Zielleistungssteuerung (target_power + target_power_mode) hinzu, mit der Flows und EMS-Apps Laden/Entladen steuern können; beim Verlassen der Steuerung wird der vorherige Betriebsmodus wiederhergestellt. Erfordert Homey v13.6.0 oder höher.",
+    "da": "Ny valfri enhedsindstilling 'EMS power control': tilføjer måleffektstyring (target_power + target_power_mode) til sonnenBatterie-enheden, så flows og EMS-apps kan styre opladning/afladning; ved afslutning af styring gendannes den forrige driftstilstand. Kræver Homey v13.6.0 eller nyere.",
+    "nl": "Nieuwe optionele apparaatinstelling 'EMS power control': voegt streefvermogenbesturing (target_power + target_power_mode) toe aan het sonnenBatterie-apparaat, waarmee flows en EMS-apps het laden/ontladen kunnen sturen; bij het verlaten van de besturing wordt de vorige bedrijfsmodus hersteld. Vereist Homey v13.6.0 of nieuwer.",
+    "sv": "Ny valfri enhetsinställning 'EMS power control': lägger till måleffektstyrning (target_power + target_power_mode) på sonnenBatterie-enheten, med vilken flöden och EMS-appar kan styra laddning/urladdning; när styrningen lämnas återställs det tidigare driftsläget. Kräver Homey v13.6.0 eller senare."
   }
 }
