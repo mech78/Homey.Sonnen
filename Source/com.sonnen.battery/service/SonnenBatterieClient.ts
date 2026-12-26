@@ -111,6 +111,10 @@ export class SonnenBatterieClient {
   }
 
   public async setSetpoint(direction: 'charge' | 'discharge', watts: number): Promise<void> {
+    if (!Number.isInteger(watts) || watts < 0) {
+      throw new LocalizedError("error.validation.invalid_setpoint_power", { power: String(watts) });
+    }
+
     try {
       const response = await fetch(`${this.getBaseUrl()}/api/v2/setpoint/${direction}/${watts}`, {
         method: "POST",

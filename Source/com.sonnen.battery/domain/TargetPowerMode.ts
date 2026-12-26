@@ -16,6 +16,14 @@ import { PowerLimits, TargetPowerLimits } from './TargetPowerLimits';
 export type TargetPowerModeValue = 'homey' | 'manual' | 'self_consumption' | 'module_extension' | 'time_of_use' | 'optimization';
 
 /**
+ * Every value the `target_power_mode` capability accepts. Capability values
+ * written from the outside (e.g. by EMS apps over the API) are not validated
+ * by the platform, so the entry layer must reject anything not in this set.
+ */
+const KNOWN_MODES: readonly TargetPowerModeValue[] =
+  ['homey', 'manual', 'self_consumption', 'module_extension', 'time_of_use', 'optimization'];
+
+/**
  * Direction of a sonnenBatterie setpoint command.
  */
 export type SetpointDirection = 'charge' | 'discharge';
@@ -127,6 +135,17 @@ export interface CapabilityChangePlan {
  * capabilities against the sonnenBatterie operating modes and setpoint API.
  */
 export class TargetPowerMode {
+
+  /**
+   * Type guard for values written to `target_power_mode` from the outside.
+   * The platform stores whatever an API writer sends without validating it
+   * against the capability's enum, so an unknown value must be rejected by
+   * the app (and written back as the last valid state) instead of being
+   * planned into an operating mode.
+   */
+  public static isValidMode(value: unknown): value is TargetPowerModeValue {
+    return typeof value === 'string' && KNOWN_MODES.includes(value as TargetPowerModeValue);
+  }
 
   /**
    * Maps a `target_power_mode` value to the sonnenBatterie `EM_OperatingMode`.

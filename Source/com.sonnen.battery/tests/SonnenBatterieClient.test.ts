@@ -70,3 +70,54 @@ describe('setBackupBuffer', () => {
     });
   });
 });
+
+describe('setSetpoint validation', () => {
+  let fetchMock: jest.SpiedFunction<typeof fetch>;
+
+  beforeEach(() => {
+    fetchMock = jest.spyOn(globalThis, 'fetch').mockReset();
+  });
+
+  afterEach(() => {
+    fetchMock.mockRestore();
+  });
+
+  function respondWith(status: number, body: Record<string, unknown> = {}): void {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify(body), {
+      status,
+      headers: { 'Content-Type': 'application/json' },
+    }));
+  }
+
+  it('rejects fractional watts without any network call', async () => {
+    respondWith(201, { status: 'ok' });
+
+    await expect(client.setSetpoint('charge', 100.5)).rejects.toThrow(LocalizedError);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects negative watts without any network call', async () => {
+    respondWith(201, { status: 'ok' });
+
+    await expect(client.setSetpoint('discharge', -100)).rejects.toThrow(LocalizedError);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('accepts zero watts (stop) and calls the charge endpoint', async () => {
+    respondWith(201, { status: 'ok' });
+
+    await expect(client.setSetpoint('charge', 0)).resolves.toBeUndefined();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('http://192.168.1.50:80/api/v2/setpoint/charge/0');
+  });
+
+  it('maps a 403 response to the localized VPP priority error', async () => {
+    respondWith(403, { error: 'forbidden' });
+
+    await expect(client.setSetpoint('charge', 1000)).rejects.toMatchObject({
+      i18nKey: 'error.vpp_priority',
+    });
+  });
+});

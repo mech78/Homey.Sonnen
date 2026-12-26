@@ -1832,6 +1832,29 @@
               }
             }
           ]
+        },
+        "measure_battery": {
+          "uiComponent": null
+        },
+        "meter_power.charged": {
+          "uiComponent": null,
+          "title": {
+            "en": "Charged Energy",
+            "de": "Geladene Energie",
+            "nl": "Geladen energie",
+            "da": "Opladet energi",
+            "sv": "Laddad energi"
+          }
+        },
+        "meter_power.discharged": {
+          "uiComponent": null,
+          "title": {
+            "en": "Discharged Energy",
+            "de": "Entladene Energie",
+            "nl": "Ontladen energie",
+            "da": "Udladet energi",
+            "sv": "Urladdad energi"
+          }
         }
       },
       "energy": {

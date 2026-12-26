@@ -17,6 +17,9 @@ module.exports = class SonnenEmsControlDevice extends SonnenDevice {
 
   private controlQueueWorker: Promise<void> = Promise.resolve();
   private targetPowerModeState: TargetPowerModeValue | null = null;
+  // Last known finite stored target power; the honest fallback for rejected
+  // power writes (the capability itself may hold a raw invalid value then).
+  private targetPowerState: number | null = null;
   // Stable field-initializer wrappers so onDeleted's removeListener actually
   // matches the onInit registration (an inline arrow would be a fresh
   // function reference and would leak the listener).
@@ -41,9 +44,17 @@ module.exports = class SonnenEmsControlDevice extends SonnenDevice {
       await this.setCapabilityValueSafe('target_power_mode', 'self_consumption');
       this.targetPowerModeState = 'self_consumption';
     }
-    const currentPower = this.getCapabilityValue('target_power');
-    if (currentPower === null || currentPower === undefined) {
+    const storedPower = this.getCapabilityValue('target_power');
+    if (storedPower === null || storedPower === undefined || !Number.isInteger(storedPower as number)) {
+      // An external writer may have stored a non-numeric or fractional value
+      // the battery never accepted; sanitize it to the idle representation.
+      if (storedPower !== null && storedPower !== undefined) {
+        this.log('Stored target_power value is invalid, resetting it to 0', storedPower);
+      }
       await this.setCapabilityValueSafe('target_power', 0);
+      this.targetPowerState = 0;
+    } else {
+      this.targetPowerState = storedPower as number;
     }
 
     this.registerMultipleCapabilityListener(
@@ -77,32 +88,42 @@ module.exports = class SonnenEmsControlDevice extends SonnenDevice {
 
   /**
    * onDeleted is called when the user deleted the device.
-   * Best effort: hand the battery back to its default behavior so no setpoint
-   * survives the device (deleting the device means leaving EMS control).
+   * Best effort: hand the battery back to its default behavior when the EMS
+   * device held control, so no device-written setpoint survives it. When the
+   * user chose a device-side strategy (self consumption, ToU, ...) or manual
+   * control (no EMS setpoint exists there), the battery already follows its
+   * own logic and deleting the device must not override it.
    */
   override async onDeleted(): Promise<void> {
     this.homey.removeListener('sonnenControlUpdate', this.controlUpdateListener);
     this.homey.removeListener('sonnenLimitsUpdate', this.limitsUpdateListener);
     this.homey.removeListener('sonnenBatterieUpdate', this.batteryUpdateListener);
-    try {
-      await this.createSonnenBatterieClient().setOperatingMode('2'); // Self consumption
-    } catch (error) {
-      this.error('Failed to reset the battery operating mode after device deletion', error);
+    if (this.targetPowerModeState === 'homey') {
+      try {
+        await this.createSonnenBatterieClient().setOperatingMode('2'); // Self consumption
+      } catch (error) {
+        this.error('Failed to reset the battery operating mode after device deletion', error);
+      }
     }
     super.onDeleted();
   }
 
   private handleTargetPowerChange(values: Record<string, unknown>): Promise<void> {
     this.log('Target power change:', JSON.stringify(values));
+    // Strict coercion for the power: null/undefined/'' must not become a 0 W
+    // stop; garbage becomes NaN and is rejected by the entry validation below.
     const request: CapabilityChangeRequest = {
-      targetPower: values.target_power !== null && values.target_power !== undefined ? +values.target_power : null,
+      targetPower:
+        values.target_power === null || values.target_power === undefined || values.target_power === ''
+          ? null
+          : +values.target_power,
       targetPowerMode: (values.target_power_mode as TargetPowerModeValue) ?? null,
     };
 
     // Serialize the API writes so rapid capability changes cannot race on the
-    // battery. Resolving immediately is fine: Homey stores the raw capability
-    // value either way, and the honest-state write-backs below correct the
-    // stored state before the next change is applied.
+    // battery. The listener resolves immediately (a rejection would make the
+    // platform drop the raw values entirely), so the queued worker applies the
+    // plan and its honest-state write-backs correct the stored state.
     this.controlQueueWorker = this.controlQueueWorker
       .catch(() => undefined) // isolate a failed batch from the ones after it
       .then(() => this.processTargetPowerChange(request))
@@ -111,6 +132,36 @@ module.exports = class SonnenEmsControlDevice extends SonnenDevice {
   }
 
   private async processTargetPowerChange(request: CapabilityChangeRequest): Promise<void> {
+    // External writers (e.g. EMS apps) are not validated by the platform: an
+    // unknown mode value must not reach the plan (it would fail in
+    // toOperatingMode and leave the capability permanently desynced, because
+    // the bus sync compares against the internal state). Ignore it, write the
+    // last valid mode back, and plan a mode-only power write as an implied
+    // homey entry.
+    if (request.targetPowerMode !== null && !TargetPowerMode.isValidMode(request.targetPowerMode)) {
+      this.error(`Ignoring unknown target_power_mode value "${request.targetPowerMode}"`);
+      await this.setCapabilityValueSafe('target_power_mode', this.targetPowerModeState ?? 'self_consumption');
+      if (request.targetPower === null) {
+        return;
+      }
+      request = { targetPower: request.targetPower, targetPowerMode: null };
+    }
+
+    // The platform stores power writes unvalidated, but the battery API only
+    // accepts whole non-negative watt values: reject non-integer values (NaN,
+    // fractions) the same way as unknown mode values — write the last known
+    // power back and plan a mode-only change instead of a partially applied
+    // one (a rejected setpoint inside an applied mode switch would leave the
+    // battery in Manual without the idle protection).
+    if (request.targetPower !== null && !Number.isInteger(request.targetPower)) {
+      this.error(`Ignoring invalid target_power value "${request.targetPower}" — only whole numbers are accepted`);
+      await this.setCapabilityValueSafe('target_power', this.targetPowerState ?? 0);
+      if (request.targetPowerMode === null) {
+        return;
+      }
+      request = { targetPower: null, targetPowerMode: request.targetPowerMode };
+    }
+
     const currentPowerValue = this.getCapabilityValue('target_power');
     const plan = TargetPowerMode.planCapabilityChange(request, {
       currentMode: this.targetPowerModeState,
@@ -118,6 +169,10 @@ module.exports = class SonnenEmsControlDevice extends SonnenDevice {
       limits: this.powerLimits,
     });
     await this.applyTargetPowerPlan(plan);
+    // The platform stored the raw (valid) value; track it as the honest power.
+    if (request.targetPower !== null) {
+      this.targetPowerState = request.targetPower;
+    }
   }
 
   private async applyTargetPowerPlan(plan: CapabilityChangePlan): Promise<void> {
@@ -138,8 +193,10 @@ module.exports = class SonnenEmsControlDevice extends SonnenDevice {
     // to idle, and a corrected (clamped/reset) effective power is written back.
     if (plan.resetTargetPower) {
       await this.setCapabilityValueSafe('target_power', 0);
+      this.targetPowerState = 0;
     } else if (plan.writeBackPower !== null) {
       await this.setCapabilityValueSafe('target_power', plan.writeBackPower);
+      this.targetPowerState = plan.writeBackPower;
     }
   }
 
@@ -155,7 +212,9 @@ module.exports = class SonnenEmsControlDevice extends SonnenDevice {
       }
     } catch (error) {
       this.error('Failed to apply control actions to the battery', error);
-      throwLocalizedError(error); // re-throw localized so the UI/Flow shows it
+      // Localize for the log: the listener resolved immediately, so the queue
+      // catch is the only receiver — flows/API writers cannot get the error.
+      throwLocalizedError(error);
     }
 
     // Nudge the battery (master) device to refresh immediately: its mode
@@ -240,10 +299,19 @@ module.exports = class SonnenEmsControlDevice extends SonnenDevice {
     }
   }
 
-  private async handleControlUpdateEvent(operatingMode: unknown): Promise<void> {    // Sticky: battery mode 1 (Manual) is carried by both `homey` and `manual`,
+  private async handleControlUpdateEvent(operatingMode: unknown): Promise<void> {
+    // Sticky: battery mode 1 (Manual) is carried by both `homey` and `manual`,
     // so an established state must survive an external read.
     const mode = TargetPowerMode.resolveExternalMode(String(operatingMode), this.targetPowerModeState);
-    if (mode === null || mode === this.targetPowerModeState) {
+    if (mode === null) {
+      return;
+    }
+    // Also correct a desynced capability (e.g. an external writer stored a
+    // value the mode dropdown does not offer): the stored capability is what
+    // the UI shows, so it must match the resolved mode even when the internal
+    // state already agrees.
+    const storedMode = this.getCapabilityValue('target_power_mode');
+    if (mode === this.targetPowerModeState && mode === storedMode) {
       return;
     }
     this.log('Syncing target_power_mode with externally changed operating mode', operatingMode, '->', mode);
@@ -280,9 +348,10 @@ module.exports = class SonnenEmsControlDevice extends SonnenDevice {
 
   /**
    * Resolves the device's real power limits and re-ranges the target_power
-   * slider. This replaces driver-side clamping: the platform clamps
-   * everything written inside this range (manual writes, the flow card,
-   * EMS apps), so the driver never sees a value it must correct.
+   * slider. The platform clamps slider and Flow writes to this range;
+   * programmatic writes (e.g. from EMS apps) bypass that and are clamped by
+   * the control plan instead, with the clamped value written back so the
+   * stored state stays honest.
    *
    * Bootstrap fallback for devices where the battery device is not paired
    * (or its fan-out has not arrived yet): limits come from `site/limits`

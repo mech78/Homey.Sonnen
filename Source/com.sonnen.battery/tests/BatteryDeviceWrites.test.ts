@@ -172,25 +172,6 @@ describe('control applied immediate refresh', () => {
   });
 });
 
-describe('setSettingsSafe', () => {  it('writes the settings when Homey accepts them', async () => {
-    const device = createDevice();
-
-    await device.setSettingsSafe({ prognosis_charging: true });
-
-    expect(device.setSettings).toHaveBeenCalledWith({ prognosis_charging: true });
-    expect(device.error).not.toHaveBeenCalled();
-  });
-
-  it('contains rejections from setSettings instead of propagating them', async () => {
-    const device = createDevice();
-    device.setSettings = jest.fn().mockRejectedValue(new Error('onSettings still pending'));
-
-    await expect(device.setSettingsSafe({ prognosis_charging: true })).resolves.toBeUndefined();
-
-    expect(device.error).toHaveBeenCalledWith(expect.stringContaining('prognosis_charging'), expect.any(Error));
-  });
-});
-
 describe('gracefullyAddOrRemoveCapabilities (self-healing)', () => {
   function createSelfHealDevice(energyFullySupported: boolean): AnyDevice {
     const device = createDevice();
@@ -255,5 +236,25 @@ describe('gracefullyAddOrRemoveCapabilities (self-healing)', () => {
     for (const capability of removed) {
       expect(manifestCapabilities).not.toContain(capability);
     }
+  });
+});
+
+describe('setSettingsSafe', () => {
+  it('writes the settings when Homey accepts them', async () => {
+    const device = createDevice();
+
+    await device.setSettingsSafe({ prognosis_charging: true });
+
+    expect(device.setSettings).toHaveBeenCalledWith({ prognosis_charging: true });
+    expect(device.error).not.toHaveBeenCalled();
+  });
+
+  it('contains rejections from setSettings instead of propagating them', async () => {
+    const device = createDevice();
+    device.setSettings = jest.fn().mockRejectedValue(new Error('onSettings still pending'));
+
+    await expect(device.setSettingsSafe({ prognosis_charging: true })).resolves.toBeUndefined();
+
+    expect(device.error).toHaveBeenCalledWith(expect.stringContaining('prognosis_charging'), expect.any(Error));
   });
 });

@@ -40,12 +40,15 @@ function createDevice(capabilities: Record<string, unknown> = {}): AnyDevice {
   device.siteLimitsCacheTtlMillis = 60 * 60 * 1000;
   device.controlQueueWorker = Promise.resolve();
   device.targetPowerModeState = null;
+  device.targetPowerState = null;
   device.powerLimits = { charge: 46000, discharge: 46000, source: 'default' };
-  return device;
   // Class-field instance members (bound handlers) must be copied onto the
   // instance manually: the prototype-only harness does not run field initializers.
-  device.controlQueueWorker = Promise.resolve();
-  device.targetPowerModeState = null;
+  device.controlUpdateListener = (mode: unknown) => device.handleControlUpdateEvent(mode);
+  device.limitsUpdateListener = (limits: unknown) => device.handleLimitsUpdateEvent(limits);
+  device.batteryUpdateListener = (state: unknown, statusJson: unknown) =>
+    device.handleBatteryUpdateEvent(state, statusJson);
+  return device;
 }
 
 async function applyChange(device: AnyDevice, values: Record<string, unknown>): Promise<void> {
@@ -131,6 +134,91 @@ describe('SonnenEmsControlDevice target power handling', () => {
 
     expect(device.setCapabilityValue).not.toHaveBeenCalled();
     expect(device.targetPowerModeState).toBe('manual');
+  });
+
+  it('ignores an unknown target_power_mode write and restores the last valid mode', async () => {
+    const device = createDevice({ target_power_mode: 'self_consumption', target_power: 0 });
+    device.targetPowerModeState = 'self_consumption';
+
+    // An EMS app built for a different controller model may write a value
+    // this capability does not offer; the platform stores it unvalidated.
+    await applyChange(device, { target_power_mode: 'device' });
+
+    expect(device.client.setOperatingMode).not.toHaveBeenCalled();
+    expect(device.client.setSetpoint).not.toHaveBeenCalled();
+    expect(device.setCapabilityValue).toHaveBeenCalledWith('target_power_mode', 'self_consumption');
+    expect(device.targetPowerModeState).toBe('self_consumption');
+  });
+
+  it('still applies a power write alongside an unknown mode value as a homey entry', async () => {
+    const device = createDevice({ target_power_mode: 'self_consumption', target_power: 0 });
+    device.targetPowerModeState = 'self_consumption';
+
+    await applyChange(device, { target_power: 2000, target_power_mode: 'device' });
+
+    // The unknown mode is ignored, so the power write plans as an implied
+    // homey entry (the device-side carrier stays Manual).
+    expect(device.client.setOperatingMode).toHaveBeenCalledWith('1');
+    expect(device.client.setSetpoint).toHaveBeenCalledWith('charge', 2000);
+    expect(device.setCapabilityValue).toHaveBeenCalledWith('target_power_mode', 'homey');
+    expect(device.targetPowerModeState).toBe('homey');
+  });
+
+  it('heals a desynced mode capability from the update bus', async () => {
+    // An external writer stored a value the mode dropdown does not offer,
+    // while the internal state still holds the last valid mode: the bus must
+    // correct the capability even though the resolved mode equals the state.
+    const device = createDevice({ target_power_mode: 'device', target_power: 0 });
+    device.targetPowerModeState = 'self_consumption';
+
+    await device.handleControlUpdateEvent('2'); // Self consumption
+
+    expect(device.setCapabilityValue).toHaveBeenCalledWith('target_power_mode', 'self_consumption');
+    expect(device.targetPowerModeState).toBe('self_consumption');
+  });
+
+  it('rejects a non-numeric target_power write and restores the stored power', async () => {
+    const device = createDevice({ target_power_mode: 'homey', target_power: 2000 });
+    device.targetPowerModeState = 'homey';
+    device.targetPowerState = 2000;
+
+    // An external writer may store a garbage value; the battery API only
+    // accepts whole numbers, so nothing may reach it.
+    await applyChange(device, { target_power: 'abc' });
+
+    expect(device.client.setOperatingMode).not.toHaveBeenCalled();
+    expect(device.client.setSetpoint).not.toHaveBeenCalled();
+    expect(device.setCapabilityValue).toHaveBeenCalledWith('target_power', 2000);
+    expect(device.targetPowerState).toBe(2000);
+  });
+
+  it('applies a valid mode write alongside an invalid power value as mode-only', async () => {
+    const device = createDevice({ target_power_mode: 'self_consumption', target_power: 1500 });
+    device.targetPowerModeState = 'self_consumption';
+    device.targetPowerState = 1500;
+
+    await applyChange(device, { target_power: 'abc', target_power_mode: 'homey' });
+
+    // The invalid power is dropped, so the mode write plans as a mode-only
+    // homey entry starting from idle (never a mode switch without setpoint).
+    expect(device.client.setOperatingMode).toHaveBeenCalledWith('1');
+    expect(device.client.setSetpoint).toHaveBeenCalledWith('charge', 0);
+    expect(device.setCapabilityValue).toHaveBeenCalledWith('target_power', 0); // stale power reset
+    expect(device.targetPowerState).toBe(0);
+    expect(device.targetPowerModeState).toBe('homey');
+  });
+
+  it('initializes the defaults and sanitizes an invalid stored target power', async () => {
+    const device = createDevice({ target_power: 'garbage' });
+    device.hasCapability = jest.fn(() => true);
+    device.addCapability = jest.fn(async () => undefined);
+
+    await device.onInit();
+
+    expect(device.setCapabilityValue).toHaveBeenCalledWith('target_power_mode', 'self_consumption');
+    expect(device.setCapabilityValue).toHaveBeenCalledWith('target_power', 0);
+    expect(device.targetPowerState).toBe(0);
+    expect(device.targetPowerModeState).toBe('self_consumption');
   });
 
   it('re-ranges the target_power slider to the resolved site limits', async () => {
@@ -301,5 +389,30 @@ describe('SonnenEmsControlDevice standalone mirror surface', () => {
 
     await device.onDeleted();
     expect(device.homey.removeListener).toHaveBeenCalledWith('sonnenBatterieUpdate', device.batteryUpdateListener);
+  });
+
+  it('resets the battery operating mode to self consumption on deletion from homey control', async () => {
+    const device = createDevice();
+    device.targetPowerModeState = 'homey'; // the device holds control
+
+    await device.onDeleted();
+
+    // Deleting the device means leaving EMS control: no setpoint may survive.
+    expect(device.client.setOperatingMode).toHaveBeenCalledWith('2'); // Self consumption
+  });
+
+  it('leaves the battery strategy untouched when a device-side mode was active', async () => {
+    // A device-side strategy (or manual control) has no EMS setpoint, so
+    // deleting the device must not override the user's chosen strategy.
+    const timeOfUseDevice = createDevice();
+    timeOfUseDevice.targetPowerModeState = 'time_of_use';
+    await timeOfUseDevice.onDeleted();
+
+    const manualDevice = createDevice();
+    manualDevice.targetPowerModeState = 'manual';
+    await manualDevice.onDeleted();
+
+    expect(timeOfUseDevice.client.setOperatingMode).not.toHaveBeenCalled();
+    expect(manualDevice.client.setOperatingMode).not.toHaveBeenCalled();
   });
 });

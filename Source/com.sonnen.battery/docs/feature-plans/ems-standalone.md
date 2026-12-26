@@ -26,6 +26,14 @@ bus follower that never polls the battery for monitoring.
 `meterPowerImportedCapability` / `meterPowerExportedCapability` (master parity) plus
 `excludedByDefault: true`.
 
+**Device card UI:** the SoC battery tile (`measure_battery`) and both energy-meter
+tiles are hidden via `uiComponent: null` in `capabilitiesOptions`, leaving the
+control surface (target power slider, mode dropdown) plus power and charging state.
+The two energy meters additionally carry distinct capability-options titles
+("Charged/Discharged Energy" in all 5 languages) because tile hiding is not honored
+on every Homey (see section 5) — they stay distinguishable in the Energy tab,
+Insights and flows either way.
+
 **Bus usage:** the master device is the only poller. The EMS device subscribes to
 `sonnenControlUpdate` (raw operating mode), `sonnenLimitsUpdate` (resolved power
 limits, TTL-cached site limits + `IC_InverterMaxPower_w` fallback) and
@@ -143,12 +151,15 @@ Consequences:
   section 3b.)*
 - Homey Energy has **no autonomous battery optimizer**: `target_power` writers are
   flows (an automatic "Set target power" action card is generated per device),
-  third-party EMS apps, or the app's own capability logic. Dynamic prices feed
+  EMS apps, or the app's own capability logic. Dynamic prices feed
   flow triggers; they do not drive the battery directly.
-- Generic EMS-app integration reality check (2026-11-10 research): two third-party
-  EMS apps gate on capabilities (`target_power` + state of charge), not on device
-  class — a control companion device satisfies both contracts; the SoC mirror
-  exists precisely for their detection.
+- EMS integration reality check (2026-11-10 research): control compatibility in
+  this ecosystem gates on capabilities (`target_power` + state of charge), not on
+  device class — a control companion device is a viable integration shape.
+- Known display boundary: when the battery leaves Manual externally (e.g. via the
+  sonnen app), the bus sync corrects `target_power_mode`, but the stored
+  `target_power` keeps its last value until the next Homey-control entry resets
+  it; the stale value is never re-applied (the mode-only entry starts from idle).
 - A freshly added driver requires an app reload before its pairing flow works
   reliably (observed 2026-12-25).
 
@@ -164,10 +175,17 @@ Consequences:
 - Optional product shape: an explicit "register the EMS device as the Energy
   battery" action (per section 3b's design rule) if the swapped registration is
   offered to users.
-- Graduation decision: promote the EMS device from POC to release (changelog entry
-  in all 5 languages, driver-name review; `sonnenEmsControl` id is final).
-- Optional: notify the third-party EMS app developers that `com.sonnen.battery`
-  ships a controllable `target_power` battery device.
+- Homey Pro (2019), verified 2026-12-26: `uiComponent: null` in
+  `capabilitiesOptions` is ignored — the device card keeps all 7 capability
+  tiles, so the two energy meters remain visible but distinguishable via their
+  capability-options titles. Tile hiding is only honored on newer hardware
+  (verified on a Pro 2023). Still untested there: whether the `target_power`
+  slider re-ranging via partial `setCapabilityOptions` writes reaches the
+  built-in slider (where the v3.0.0-poc branch needed a dedicated fix for its
+  capability twins).
+- Graduation decision: promote the EMS device from POC to release (the 3.0.0
+  changelog entry already exists in all 5 languages; remaining work is a final
+  driver-name and changelog wording review; `sonnenEmsControl` id is final).
 
 ## 6. Relation to the sibling PoC branches
 
