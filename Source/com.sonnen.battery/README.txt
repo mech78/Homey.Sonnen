@@ -1,4 +1,4 @@
-Adds support for Sonnen Batterie - Time of Use (ToU) and more.
+Adds support for sonnenBatterie - Time of Use (ToU) and more.
 
 The sonnenBatterie does not only store energy, it's smart. As an intelligent, backup capable, energy storage system, sonnenBatterie 10 can integrate into any existing PV system on the market. Gain your energy independence now and secure yourself against future energy price increases.
 
@@ -20,6 +20,8 @@ Be sure to create at least a "sonnenBatterie" home battery device.
 This device is mandatory to provide data to all other derived devices such as "household", "grid" and "solar panel".
 The derived devices offer nicely grouped capabilities, convenient insights and dedicated status indicators.  
 Also you can associate your solar panel with your home's roof zone, your grid device and home battery with cellar or whatever zone fits.
+
+An optional "sonnenBatterie EMS" device lets you steer charging and discharging via a target power setpoint - from the device slider, flows or EMS apps - and mirrors the battery's monitoring data. It requires Homey firmware v13.6.0 or later and is excluded from the Energy tab by default.
 
 Instead of using this app's derived devices also dedicated apps providing smart meter or solar panel/inverter devices can be used.
 However when having multiple devices providing the same type of data, be sure to exclude all but one from Energy tab by using the device's "Exclude from Energy" setting.

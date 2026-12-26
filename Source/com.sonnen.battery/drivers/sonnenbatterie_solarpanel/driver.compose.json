@@ -1,7 +1,7 @@
 {
   "$extends": "sonnenbatterie",
   "name": {
-    "en": "sonnenBatterie solar panel",
+    "en": "sonnenBatterie Solar Panel",
     "de": "sonnenBatterie Solarmodul",
     "da": "sonnenBatterie Solcellepanel",
     "nl": "sonnenBatterie Zonnepaneel",
