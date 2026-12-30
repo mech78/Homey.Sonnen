@@ -1,0 +1,3 @@
+De sonnenBatterie is een slim energieopslagsysteem met noodstroomvoorziening dat met elke bestaande PV-installatie werkt. Deze app brengt het via uw thuisnetwerk in Homey: zie in één oogopslag wat uw batterij, zonnepanelen, huishoudelijk verbruik en netverbinding doen — en haal met Time-of-Use-planning, prognose-laden en automatisering van de back-upbuffer het meeste uit wisselende energietarieven.
+
+Maak na de installatie eerst het verplichte sonnenBatterie-apparaat aan in uw Energy-setup; optionele EMS-, net-, huishoud- en zonnepaneel-apparaten leveren gebundelde inzichten. Wijzigingen in Time-of-Use, prognose-laden en de bedrijfsmodus vereisen dat de sonnen write API is ingeschakeld. Vragen en uitgebreide gebruiksaanwijzingen vindt u in het Homey Community-onderwerp.
