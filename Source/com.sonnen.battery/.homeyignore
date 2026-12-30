@@ -2,6 +2,11 @@
 /tests
 /openapi.json
 /AGENTS.md
+/README.md
+/CONTRIBUTING.md
+/NOTICE.md
+/CODE_OF_CONDUCT.md
+/docs
 /eslint.config.js
 /jest.config.js
 /tsconfig.test.json
