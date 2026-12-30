@@ -23,6 +23,6 @@
     "typescript": "^5.9.3"
   },
   "dependencies": {
-    "underscore": "^1.13.7"
+    "underscore": "^1.13.9"
   }
 }
