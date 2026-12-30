@@ -1,0 +1,3 @@
+sonnenBatterie är ett intelligent energilagringssystem med reservkraftsfunktion som fungerar med alla befintliga PV-anläggningar. Appen kopplar in det i Homey via ditt hemnätverk: Se på ett ögonkast vad ditt batteri, dina solpaneler, din hushållsförbrukning och din nätkoppling gör — och få ut det mesta av varierande elpriser med Time-of-Use-planering, prognosladdning och automatisering av backup-bufferten.
+
+Skapa efter installationen den obligatoriska sonnenBatterie-enheten i ditt Energy-upplägg; valfria EMS-, nät-, hushålls- och solpanelsenheter ger samlade insikter. Ändringar av Time-of-Use, prognosladdning och driftsläge kräver att sonnen write API är aktiverat. Frågor och detaljerade användningsanvisningar behandlas i Homey Community-ämnet.

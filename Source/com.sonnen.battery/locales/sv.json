@@ -73,7 +73,8 @@
     "solarPanel": "solpanel",
     "battery": "batteri",
     "gridMeter": "nät",
-    "householdMeter": "hushåll"
+    "householdMeter": "hushåll",
+    "emsControl": "EMS-styrning"
   },
   "operatingMode": {
     "1": "Manuell",
@@ -111,6 +112,8 @@
     },
     "vpp_priority": "Inte tillåtet eftersom SonnenVPP har prioritet.",
     "validation": {
+      "invalid_setpoint_power": "Ogiltigt effektvärde: __power__. Endast hela icke-negativa watt stöds.",
+      "invalid_target_power_mode": "Ogiltigt värde för måleffektläget: __mode__.",
       "failed": "Valideringen misslyckades: __error__.",
       "failed_to_parse_schedule_json": "Kunde inte tolka schema-JSON: __error__.",
       "invalid_schedule_format": "Ogiltigt schemaformat: en array förväntades.",

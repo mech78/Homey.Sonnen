@@ -73,7 +73,8 @@
     "solarPanel": "solcellepanel",
     "battery": "batteri",
     "gridMeter": "net",
-    "householdMeter": "husholdning"
+    "householdMeter": "husholdning",
+    "emsControl": "EMS-styring"
   },
   "operatingMode": {
     "1": "Manuel",
@@ -111,6 +112,8 @@
     },
     "vpp_priority": "Ikke tilladt, da SonnenVPP har prioritet.",
     "validation": {
+      "invalid_setpoint_power": "Ugyldig effektværdi: __power__. Kun hele ikke-negative watt understøttes.",
+      "invalid_target_power_mode": "Ugyldig værdi for måleffekttilstanden: __mode__.",
       "failed": "Validering mislykkedes: __error__.",
       "failed_to_parse_schedule_json": "Kunne ikke analysere tidsplan JSON: __error__.",
       "invalid_schedule_format": "Ugyldigt tidsplanformat: forventede en matrix.",

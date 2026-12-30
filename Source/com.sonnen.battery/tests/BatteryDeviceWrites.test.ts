@@ -24,6 +24,79 @@ function createDevice(): AnyDevice {
   return device;
 }
 
+describe('fanOutResolvedPowerLimits', () => {
+  function createFanOutDevice(): AnyDevice {
+    const device = createDevice();
+    device.homey = { emit: jest.fn() };
+    device.siteLimitsCache = null;
+    device.siteLimitsCacheTtlMillis = 600000;
+    device.powerLimits = { charge: 46000, discharge: 46000, source: 'default' };
+    device.createSonnenBatterieClient = jest.fn(() => device.client);
+    device.client = {
+      getSiteLimits: jest.fn(async () => ({})),
+    };
+    return device;
+  }
+
+  it('falls back to the inverter power limit when site limits are empty', async () => {
+    const device = createFanOutDevice();
+
+    await device.fanOutResolvedPowerLimits({ IC_InverterMaxPower_w: '4600' });
+
+    expect(device.homey.emit).toHaveBeenCalledWith('sonnenLimitsUpdate', {
+      charge: 4600,
+      discharge: 4600,
+      source: 'inverter',
+    });
+    expect(device.powerLimits).toEqual({ charge: 4600, discharge: 4600, source: 'inverter' });
+  });
+
+  it('prefers the site limits over the inverter power limit', async () => {
+    const device = createFanOutDevice();
+    device.client.getSiteLimits = jest.fn(async () => ({
+      p_bess_inv_max_import_limit: 5000,
+      p_bess_inv_max_export_limit: 4000,
+    }));
+
+    await device.fanOutResolvedPowerLimits({ IC_InverterMaxPower_w: '4600' });
+
+    expect(device.homey.emit).toHaveBeenCalledWith('sonnenLimitsUpdate', {
+      charge: 5000,
+      discharge: 4000,
+      source: 'site',
+    });
+  });
+
+  it('caches the site limits and does not re-request them within the TTL', async () => {
+    const device = createFanOutDevice();
+    device.client.getSiteLimits = jest.fn(async () => ({
+      p_bess_inv_max_import_limit: 5000,
+      p_bess_inv_max_export_limit: 4000,
+    }));
+
+    await device.fanOutResolvedPowerLimits({ IC_InverterMaxPower_w: '4600' });
+    await device.fanOutResolvedPowerLimits({ IC_InverterMaxPower_w: '4600' });
+
+    expect(device.client.getSiteLimits).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the previous limits when the site limits request fails outside the fallback', async () => {
+    const device = createFanOutDevice();
+    device.client.getSiteLimits = jest.fn(async () => {
+      throw new Error('network down');
+    });
+    device.siteLimitsCache = { data: null, fetchedAt: Date.now() + 60_000 }; // cached within the TTL
+
+    await device.fanOutResolvedPowerLimits({ IC_InverterMaxPower_w: '4600' });
+
+    expect(device.homey.emit).toHaveBeenCalledWith('sonnenLimitsUpdate', {
+      charge: 4600,
+      discharge: 4600,
+      source: 'inverter',
+    });
+  });
+});
+
 describe('setCapabilityValueSafe', () => {
   it('sets the value when the capability is present', async () => {
     const device = createDevice();
@@ -56,23 +129,46 @@ describe('setCapabilityValueSafe', () => {
   });
 });
 
-describe('setSettingsSafe', () => {
-  it('writes the settings when Homey accepts them', async () => {
+describe('control applied immediate refresh', () => {
+  function createPollDevice(): AnyDevice {
     const device = createDevice();
+    device.state = { updateState: jest.fn() };
+    device.getSetting = jest.fn(() => true);
+    device.loadLatestState = jest.fn(async () => ({}));
+    return device;
+  }
 
-    await device.setSettingsSafe({ prognosis_charging: true });
+  it('polls immediately when a sibling device applied control', async () => {
+    const device = createPollDevice();
 
-    expect(device.setSettings).toHaveBeenCalledWith({ prognosis_charging: true });
-    expect(device.error).not.toHaveBeenCalled();
+    await device.handleControlAppliedEvent();
+
+    expect(device.loadLatestState).toHaveBeenCalledTimes(1);
+    expect(device.state.updateState).toHaveBeenCalledWith({});
   });
 
-  it('contains rejections from setSettings instead of propagating them', async () => {
-    const device = createDevice();
-    device.setSettings = jest.fn().mockRejectedValue(new Error('onSettings still pending'));
+  it('collapses concurrent requests into the in-flight poll', async () => {
+    const device = createPollDevice();
+    let release!: () => void;
+    device.loadLatestState = jest.fn(() => new Promise((resolve) => { release = () => resolve({}); }));
 
-    await expect(device.setSettingsSafe({ prognosis_charging: true })).resolves.toBeUndefined();
+    const first = device.handleControlAppliedEvent();
+    await device.handleControlAppliedEvent(); // in flight: ignored
+    release();
+    await first;
 
-    expect(device.error).toHaveBeenCalledWith(expect.stringContaining('prognosis_charging'), expect.any(Error));
+    expect(device.loadLatestState).toHaveBeenCalledTimes(1);
+  });
+
+  it('contains poll errors instead of surfacing an unhandled rejection', async () => {
+    const device = createPollDevice();
+    device.loadLatestState = jest.fn(async () => {
+      throw new Error('battery unreachable');
+    });
+
+    await expect(device.handleControlAppliedEvent()).resolves.toBeUndefined();
+    expect(device.error).toHaveBeenCalled();
+    expect(device.controlAppliedPollInFlight).toBe(false); // released for the next request
   });
 });
 
@@ -140,5 +236,25 @@ describe('gracefullyAddOrRemoveCapabilities (self-healing)', () => {
     for (const capability of removed) {
       expect(manifestCapabilities).not.toContain(capability);
     }
+  });
+});
+
+describe('setSettingsSafe', () => {
+  it('writes the settings when Homey accepts them', async () => {
+    const device = createDevice();
+
+    await device.setSettingsSafe({ prognosis_charging: true });
+
+    expect(device.setSettings).toHaveBeenCalledWith({ prognosis_charging: true });
+    expect(device.error).not.toHaveBeenCalled();
+  });
+
+  it('contains rejections from setSettings instead of propagating them', async () => {
+    const device = createDevice();
+    device.setSettings = jest.fn().mockRejectedValue(new Error('onSettings still pending'));
+
+    await expect(device.setSettingsSafe({ prognosis_charging: true })).resolves.toBeUndefined();
+
+    expect(device.error).toHaveBeenCalledWith(expect.stringContaining('prognosis_charging'), expect.any(Error));
   });
 });

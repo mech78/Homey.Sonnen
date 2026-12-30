@@ -73,7 +73,8 @@
     "solarPanel": "Solarmodul",
     "battery": "Batterie",
     "gridMeter": "Netz",
-    "householdMeter": "Haushalt"
+    "householdMeter": "Haushalt",
+    "emsControl": "EMS-Steuerung"
   },
   "operatingMode": {
     "1": "Manuell",
@@ -111,6 +112,8 @@
     },
     "vpp_priority": "Nicht erlaubt, weil SonnenVPP Priorität hat.",
     "validation": {
+      "invalid_setpoint_power": "Ungültiger Sollleistungswert: __power__. Nur ganze nicht-negative Watt werden unterstützt.",
+      "invalid_target_power_mode": "Ungültiger Wert für den Ziel-Leistungsmodus: __mode__.",
       "failed": "Validierung fehlgeschlagen: __error__.",
       "failed_to_parse_schedule_json": "Fehler beim Parsen des Zeitplan-JSON: __error__.",
       "invalid_schedule_format": "Ungültiges Zeitplanformat: Array erwartet.",

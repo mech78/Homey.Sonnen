@@ -73,7 +73,8 @@
     "solarPanel": "zonnepaneel",
     "battery": "batterij",
     "gridMeter": "net",
-    "householdMeter": "huishouden"
+    "householdMeter": "huishouden",
+    "emsControl": "EMS-sturing"
   },
   "operatingMode": {
     "1": "Handmatig",
@@ -111,6 +112,8 @@
     },
     "vpp_priority": "Niet toegestaan omdat SonnenVPP prioriteit heeft.",
     "validation": {
+      "invalid_setpoint_power": "Ongeldig streefvermogen: __power__. Alleen hele niet-negatieve watt worden ondersteund.",
+      "invalid_target_power_mode": "Ongeldige waarde voor de streefvermogenmodus: __mode__.",
       "failed": "Validatie mislukt: __error__.",
       "failed_to_parse_schedule_json": "Kan schema JSON niet parseren: __error__.",
       "invalid_schedule_format": "Ongeldig schemaformaat: verwachtte een array.",

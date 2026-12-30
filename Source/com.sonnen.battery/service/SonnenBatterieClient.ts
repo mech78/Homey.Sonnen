@@ -111,6 +111,10 @@ export class SonnenBatterieClient {
   }
 
   public async setSetpoint(direction: 'charge' | 'discharge', watts: number): Promise<void> {
+    if (!Number.isInteger(watts) || watts < 0) {
+      throw new LocalizedError("error.validation.invalid_setpoint_power", { power: String(watts) });
+    }
+
     try {
       const response = await fetch(`${this.getBaseUrl()}/api/v2/setpoint/${direction}/${watts}`, {
         method: "POST",
@@ -178,6 +182,23 @@ export class SonnenBatterieClient {
     }
 
     return await response.json();
+  }
+
+  /**
+   * Reads the site power limits (max AC charge/discharge power etc.).
+   * Only available on newer hybrid/AC-coupled system generations; older
+   * systems return an empty object.
+   */
+  public async getSiteLimits(): Promise<Record<string, unknown>> {
+    const response = await fetch(`${this.getBaseUrl()}/api/v2/site/limits`, {
+      headers: this.getHeaders()
+    });
+
+    if (!response.ok) {
+      throw await SonnenBatterieClient.createFetchError(response);
+    }
+
+    return await response.json() as Record<string, unknown>;
   }
 
   public static async discoverBatteries(): Promise<SonnenBatteries> {

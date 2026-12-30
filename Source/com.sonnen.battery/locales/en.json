@@ -73,7 +73,8 @@
     "solarPanel": "solar panel",
     "battery": "battery",
     "gridMeter": "grid",
-    "householdMeter": "household"
+    "householdMeter": "household",
+    "emsControl": "EMS control"
   },
   "operatingMode": {
     "1": "Manual",
@@ -111,6 +112,8 @@
     },
     "vpp_priority": "Not allowed as SonnenVPP has priority.",
     "validation": {
+      "invalid_setpoint_power": "Invalid setpoint power value: __power__. Only whole non-negative watts are supported.",
+      "invalid_target_power_mode": "Invalid target power mode value: __mode__.",
       "failed": "Validation failed: __error__.",
       "failed_to_parse_schedule_json": "Failed to parse schedule JSON: __error__.",
       "invalid_schedule_format": "Invalid schedule format: expected an array.",
