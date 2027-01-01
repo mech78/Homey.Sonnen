@@ -191,6 +191,22 @@ The app is localized in **5 languages: en, nl, de, da, sv**. When adding any use
 - Changelog: every new entry in `.homeychangelog.json` must include the note in all 5 languages, matching the style of existing entries (short, imperative; product names, technical terms and version references stay untranslated).
 - `app.json` is a generated build artifact — regenerate it (see Development Workflow) after changing compose language strings; never hand-edit it.
 
+### Wording consistency (capability titles vs. app texts)
+The capability titles in `.homeycompose/capabilities/*.json` are the app's canonical
+terminology (e.g. de/nl "Autarkie", en "Selfsupply" for the autarky capability — **not**
+"Eigenstrom"/"Self-supply"). When adding a new feature (widget, flow card, settings page,
+insights label) that surfaces an existing concept:
+
+- **Consider reusing the capability's exact wording first** — copy the title strings
+  verbatim into the feature's locale keys, so the same concept never gets two different
+  names in one app. When in doubt, check the existing titles with
+  `jq -c '.title' .homeycompose/capabilities/*.json`.
+- **A different term is acceptable when a concrete need overrules it** — e.g. widget
+  dashboards need shorter labels ("Netz" instead of "Netzbezug") or size-adapted wording.
+  Such deviations are fine, but they should be a deliberate choice per language, not
+  accidental drift. Watch for small divergences (capitalization, hyphenation, one-word vs
+  two-word forms) — those are drift, not adaptation, and should be fixed on either side.
+
 ### State Management
 Device state is managed through the `SonnenState` class and persisted using Homey settings:
 ```typescript
