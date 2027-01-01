@@ -423,8 +423,14 @@ export class BatteryDevice extends SonnenDevice {
 
       const grid_feed_in_W = +statusJson.GridFeedIn_W > 0 ? +statusJson.GridFeedIn_W : 0;
       const grid_consumption_W = +statusJson.GridFeedIn_W < 0 ? -1 * statusJson.GridFeedIn_W : 0;
-      const toBattery_W = (statusJson.Pac_total_W ?? 0) < 0 ? -1 * statusJson.Pac_total_W : 0;
-      const fromBattery_W = (statusJson.Pac_total_W ?? 0) > 0 ? statusJson.Pac_total_W : 0;
+      // Battery AC power: the raw Pac_total_W reading is kept as-is; the
+      // direction assignment is derived from the state flags
+      // (see lib/BatteryChargingState).
+      const pacTotalW = statusJson.Pac_total_W ?? 0;
+      const charging = statusJson.BatteryCharging === true;
+      const discharging = statusJson.BatteryDischarging === true;
+      const toBattery_W = charging ? Math.abs(pacTotalW) : 0;
+      const fromBattery_W = discharging ? Math.abs(pacTotalW) : 0;
 
       // Track today's max/min values
       const todayMaxConsumption_Wh = this.isNewDay(currentUpdate, lastState.lastUpdate)
@@ -483,7 +489,7 @@ export class BatteryDevice extends SonnenDevice {
       this.homey.emit('sonnenBatterieUpdate', currentState, statusJson);
 
       this.setCapabilityValueSafe('measure_battery', +statusJson.USOC); // Percentage on battery
-      this.setCapabilityValueSafe('measure_power', -statusJson.Pac_total_W); // inverted to match the Homey Energy (positive = charging, negative = discharging)
+      this.setCapabilityValueSafe('measure_power', -pacTotalW); // inverted to match the Homey Energy (positive = charging, negative = discharging); the raw API value is kept, ±1 W quantization at idle included
       if (this.isEnergyFullySupported()) {
         this.setCapabilityValueSafe('meter_power.charged', currentState.totalToBattery_Wh / 1000);
         this.setCapabilityValueSafe('meter_power.discharged', currentState.totalFromBattery_Wh / 1000);
@@ -501,11 +507,15 @@ export class BatteryDevice extends SonnenDevice {
       this.setCapabilityValueSafe('capacity_remaining_capability', fullChargeCapacity_Wh * (+statusJson.USOC / 100) / 1000); // usable energy in kWh
 
       let chargingState: string;
-      if (statusJson.Pac_total_W < 0) {
+      if (statusJson.BatteryCharging === true) {
         chargingState = 'charging';
-      } else if (statusJson.Pac_total_W > 0) {
+      } else if (statusJson.BatteryDischarging === true) {
         chargingState = 'discharging';
       } else {
+        // both flags false = definitively idle; null/missing flags also land
+        // here — the flags are the only state signal (the previous Pac sign
+        // logic misreported an idle battery as charging through ±1 W
+        // quantization noise)
         chargingState = 'idle';
       }
       this.setCapabilityValueSafe('battery_charging_state', chargingState);

@@ -25,7 +25,6 @@
       max-width: 24%;
       box-sizing: border-box;
       display: flex;
-      visibility: hidden;
       flex-direction: column;
       /* Ensures elements inside stack vertically */
       align-items: center;
@@ -48,7 +47,6 @@
       display: -ms-flexbox;
       display: -webkit-flex;
       display: flex;
-      visibility: hidden;
       flex-direction: row;
       align-items: center;
     }
@@ -164,46 +162,36 @@
       Homey.ready();
 
       this.applyData();
-      // Repeat every 30 sek.
-      setTimeout(() => { this.applyData(); }, 30 * 1000);
+      // Repeat every 30 seconds (a plain setTimeout would only fire once).
+      window.setInterval(() => { this.applyData(); }, 30 * 1000);
     }
 
     function applyData() {
-      try {
-        Homey.api('GET', '/sonnen-batterie-widget-data').then((widgetData) => {
+      Homey.api('GET', '/sonnen-batterie-widget-data').then((widgetData) => {
+        // All values come from the master device, so all four columns are
+        // always available and shown in a fixed order.
+        document.getElementById('lblProduction').innerText =
+          widgetData.production !== undefined ? String(widgetData.production) : '-';
+        document.getElementById('lblConsumption').innerText =
+          widgetData.consumption !== undefined ? String(widgetData.consumption) : '-';
+        document.getElementById('lblBattery').innerText =
+          widgetData.battery !== undefined ? String(widgetData.battery) : '-';
+        document.getElementById('lblGrid').innerText =
+          widgetData.from_grid !== undefined ? String(widgetData.from_grid) : '-';
 
-          const devices = [
-            { id: 'solarpanel', dataKey: 'production', labelId: 'lblProduction' },
-            { id: 'household', dataKey: 'consumption', labelId: 'lblConsumption' },
-            { id: 'battery', dataKey: 'battery', labelId: 'lblBattery' },
-            { id: 'grid', dataKey: 'from_grid', labelId: 'lblGrid' }
-          ];
-
-          let orderIndex = 1;
-          devices.forEach(device => {
-            const container = document.getElementById(device.id);
-            if (widgetData[device.dataKey] !== undefined) {
-              container.style.order = orderIndex++;
-              document.getElementById(device.labelId).innerText = widgetData[device.dataKey];
-              container.style.visibility = 'visible';
-            } else {
-              container.style.order = 999 - orderIndex; // reverse order for unavailable devices to keep space when hiding
-              document.getElementById(device.labelId).innerText = '-'; // N/A
-              container.style.visibility = 'hidden';
-            }
-          });
-
-          if (widgetData.percentage !== undefined) {
-            document.getElementById('batteryLevel').style.width = widgetData.percentage + 'px';
-            document.getElementById('batteryPercentage').innerText = widgetData.percentage + '%';
-            document.getElementById('batteryContainer').style.visibility = 'visible';
-          } else {
-            document.getElementById('batteryContainer').style.visibility = 'hidden';
-          }
-
-        });
-      } catch (e) { }
-
+        if (widgetData.percentage !== undefined) {
+          document.getElementById('batteryLevel').style.width = widgetData.percentage + 'px';
+          const stateSuffix =
+            widgetData.chargingState === 'charging' ? ' - ' + Homey.__('widget.charging') :
+            widgetData.chargingState === 'discharging' ? ' - ' + Homey.__('widget.discharging') :
+            widgetData.chargingState === 'idle' ? ' - ' + Homey.__('widget.idle') : '';
+          document.getElementById('batteryPercentage').innerText = widgetData.percentage + '%' + stateSuffix;
+        } else {
+          document.getElementById('batteryPercentage').innerText = '-%';
+        }
+      }).catch((error) => {
+        console.error('Stats widget: api error', error);
+      });
     }
 
   </script>

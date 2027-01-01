@@ -66,8 +66,11 @@
   "widget": {
     "production": "Produktion",
     "consumption": "Verbrauch",
-    "fromBattery": "Batteriebezug",
-    "fromGrid": "Netzbezug"
+    "fromBattery": "Batterie",
+    "fromGrid": "Netz",
+    "charging": "Wird geladen",
+    "discharging": "Entladen",
+    "idle": "Leerlauf"
   },
   "device": {
     "solarPanel": "Solarmodul",
@@ -100,7 +103,7 @@
     "startedManualCharging": "Sonnen Batterie: Manuelles Laden mit max. __maxPower__W gestartet.",
     "startedManualDischarging": "Sonnen Batterie: Manuelles Entladen mit max. __maxPower__W gestartet."
   },
-  "active": "aktiv", 
+  "active": "aktiv",
   "inactive": "inaktiv",
   "error": {
     "unknown": "Ein unbekannter Fehler ist aufgetreten: __error__.",
@@ -132,5 +135,12 @@
       "installation_date_in_future": "Das Installationsdatum darf nicht in der Zukunft liegen.",
       "backupBuffer": "Ungültiger Backup-Puffer-Wert. Gültige Werte sind 0 (deaktiviert) oder 5–100 %."
     }
+  },
+  "energyflow": {
+    "label_solar": "Erzeugung",
+    "label_house": "Verbrauch",
+    "label_battery": "Batterie",
+    "label_grid": "Netz",
+    "self_supply": "Eigenstrom"
   }
 }

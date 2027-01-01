@@ -66,8 +66,11 @@
   "widget": {
     "production": "Produktion",
     "consumption": "Förbrukning",
-    "fromBattery": "Från batteriet",
-    "fromGrid": "Från nätet"
+    "fromBattery": "Batteri",
+    "fromGrid": "Nät",
+    "charging": "Laddning",
+    "discharging": "Urladdning",
+    "idle": "Viloläge"
   },
   "device": {
     "solarPanel": "solpanel",
@@ -132,5 +135,12 @@
       "timeOfUseChangeMismatchingOperatingModeChange": "Time-of-Use-schema kan inte tillämpas när driftsläget ändras bort från Time-of-Use.",
       "timeOfUseChangeMismatchingOperatingMode": "Time-of-Use-schema kan bara ställas in när driftsläget är Time-of-Use."
     }
+  },
+  "energyflow": {
+    "label_solar": "Produktion",
+    "label_house": "Förbrukning",
+    "label_battery": "Batteri",
+    "label_grid": "Nät",
+    "self_supply": "Egen el"
   }
 }

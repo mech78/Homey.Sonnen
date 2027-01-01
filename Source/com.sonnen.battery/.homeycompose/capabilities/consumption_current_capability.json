@@ -4,7 +4,7 @@
     "en": "Consumption",
     "da": "Forbrug",
     "de": "Verbrauch",
-    "nl": "verbruik",
+    "nl": "Verbruik",
     "sv": "Förbrukning"
   },
   "uiComponent": "sensor",

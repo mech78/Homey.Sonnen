@@ -66,8 +66,11 @@
   "widget": {
     "production": "Production",
     "consumption": "Consumption",
-    "fromBattery": "From battery",
-    "fromGrid": "From grid"
+    "fromBattery": "Battery",
+    "fromGrid": "Grid",
+    "charging": "Charging",
+    "discharging": "Discharging",
+    "idle": "Idle"
   },
   "device": {
     "solarPanel": "solar panel",
@@ -132,5 +135,12 @@
       "timeOfUseChangeMismatchingOperatingModeChange": "Cannot apply Time-of-Use schedule when operating mode is being changed away from Time-of-Use.",
       "timeOfUseChangeMismatchingOperatingMode": "Time-of-Use schedule can only be set when operating mode is Time-of-Use."
     }
+  },
+  "energyflow": {
+    "label_solar": "Production",
+    "label_house": "Consumption",
+    "label_battery": "Battery",
+    "label_grid": "Grid",
+    "self_supply": "Self-supply"
   }
 }
