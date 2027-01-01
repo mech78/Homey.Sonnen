@@ -31,9 +31,9 @@
     "eclipse_capability",
     "state_inverter_capability",
     "state_bms_capability",
-    "state_core_control_module_capability",    
+    "state_core_control_module_capability",
     "alarm_generic",
-    "button.reset_meter",    
+    "button.reset_meter",
     "measure_power",
     "meter_power.charged",
     "meter_power.discharged"
@@ -42,17 +42,19 @@
     "button.reset_meter": {
       "maintenanceAction": true,
       "title": {
-          "en": "Reset totals",
-          "de": "Summen zurücksetzen",
-          "da": "Nulstil totaler",
-          "nl": "Totalen resetten",
-          "sv": "Återställ totaler"},
+        "en": "Reset totals",
+        "de": "Summen zurücksetzen",
+        "da": "Nulstil totaler",
+        "nl": "Totalen resetten",
+        "sv": "Återställ totaler"
+      },
       "desc": {
-          "en": "Resets totals (kWh). This can not be restored.",
-          "de": "Setzt die Gesamtsummen (kWh) zurück. Dies kann nicht rückgängig gemacht werden.",
-          "da": "Nulstiller totaler (kWh). Dette kan ikke gendannes.",
-          "nl": "Reset de totalen (kWh). Dit kan niet worden hersteld.",
-          "sv": "Återställer totaler (kWh). Detta kan inte ångras."}
+        "en": "Resets totals (kWh). This can not be restored.",
+        "de": "Setzt die Gesamtsummen (kWh) zurück. Dies kann nicht rückgängig gemacht werden.",
+        "da": "Nulstiller totaler (kWh). Dette kan ikke gendannes.",
+        "nl": "Reset de totalen (kWh). Dit kan niet worden hersteld.",
+        "sv": "Återställer totaler (kWh). Detta kan inte ångras."
+      }
     },
     "measure_power": {
       "uiComponent": null,
@@ -73,44 +75,14 @@
         "da": "Opladningsstatus",
         "nl": "Laadstatus",
         "sv": "Laddstatus"
-      },
-      "values": [
-        {
-          "id": "charging",
-          "title": {
-            "en": "Charging",
-            "de": "Laden",
-            "da": "Oplader",
-            "nl": "Opladen",
-            "sv": "Laddar"
-          }
-        },
-        {
-          "id": "discharging",
-          "title": {
-            "en": "Discharging",
-            "de": "Entladen",
-            "da": "Aflader",
-            "nl": "Ontladen",
-            "sv": "Urladdar"
-          }
-        },
-        {
-          "id": "idle",
-          "title": {
-            "en": "Idle",
-            "de": "Leerlauf",
-            "da": "Inaktiv",
-            "nl": "Inactief",
-            "sv": "Inaktiv"
-          }
-        }
-      ]
+      }
     }
   },
   "energy": {
     "homeBattery": true,
-    "batteries": [ "INTERNAL" ],
+    "batteries": [
+      "INTERNAL"
+    ],
     "meterPowerImportedCapability": "meter_power.charged",
     "meterPowerExportedCapability": "meter_power.discharged"
   }

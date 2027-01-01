@@ -68,7 +68,7 @@
     "consumption": "Forbrug",
     "fromBattery": "Batteri",
     "fromGrid": "Net",
-    "charging": "Lader",
+    "charging": "Oplader",
     "discharging": "Aflader",
     "idle": "Inaktiv"
   },

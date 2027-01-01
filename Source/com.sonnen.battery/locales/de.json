@@ -68,8 +68,8 @@
     "consumption": "Verbrauch",
     "fromBattery": "Batterie",
     "fromGrid": "Netz",
-    "charging": "Lädt",
-    "discharging": "Entlädt",
+    "charging": "Wird geladen",
+    "discharging": "Entladen",
     "idle": "Leerlauf"
   },
   "device": {

@@ -68,9 +68,9 @@
     "consumption": "Förbrukning",
     "fromBattery": "Batteri",
     "fromGrid": "Nät",
-    "charging": "Laddar",
-    "discharging": "Urladdar",
-    "idle": "Inaktiv"
+    "charging": "Laddning",
+    "discharging": "Urladdning",
+    "idle": "Viloläge"
   },
   "device": {
     "solarPanel": "solpanel",

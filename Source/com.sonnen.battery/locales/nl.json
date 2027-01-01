@@ -68,8 +68,8 @@
     "consumption": "Verbruik",
     "fromBattery": "Batterij",
     "fromGrid": "Net",
-    "charging": "Laadt",
-    "discharging": "Ontlaadt",
+    "charging": "Opladen",
+    "discharging": "Ontladen",
     "idle": "Inactief"
   },
   "device": {

@@ -1462,39 +1462,7 @@
             "da": "Opladningsstatus",
             "nl": "Laadstatus",
             "sv": "Laddstatus"
-          },
-          "values": [
-            {
-              "id": "charging",
-              "title": {
-                "en": "Charging",
-                "de": "Laden",
-                "da": "Oplader",
-                "nl": "Opladen",
-                "sv": "Laddar"
-              }
-            },
-            {
-              "id": "discharging",
-              "title": {
-                "en": "Discharging",
-                "de": "Entladen",
-                "da": "Aflader",
-                "nl": "Ontladen",
-                "sv": "Urladdar"
-              }
-            },
-            {
-              "id": "idle",
-              "title": {
-                "en": "Idle",
-                "de": "Leerlauf",
-                "da": "Inaktiv",
-                "nl": "Inactief",
-                "sv": "Inaktiv"
-              }
-            }
-          ]
+          }
         }
       },
       "energy": {
