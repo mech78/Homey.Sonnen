@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Sonnen Energiefluss Widget — Mockup v5 (Anteil → Punktgröße)</title>
+<style>
+  :root {
+    --widget-bg: #fff;         /* circle fill: white in light mode (values readable) */
+    --solar: #e5c100;          /* bright yellow, but still readable on white */
+    --battery: #57a639;
+    --grid: #7d8aa0;
+    --house: #2b7de9;
+    --text: #1c2430;
+    --text-soft: #6b7684;
+    --lane-idle: rgba(125,138,160,.30);
+  }
+  body.dark {
+    --widget-bg: #1e2229;
+    --solar: #f6d34a;
+    --text: #e8ecf1;
+    --text-soft: #98a2b0;
+    --lane-idle: rgba(200,210,225,.18);
+    background: #14171c;
+    color: var(--text);
+  }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #f3f4f6;
+    color: var(--text);
+    margin: 0;
+    padding: 20px;
+  }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .sub { font-size: 12px; color: var(--text-soft); margin-bottom: 16px; }
+
+  .widget {
+    width: 420px;
+    margin: 0 auto;
+    background: var(--widget-bg, #fff);
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.12);
+    padding: 4px;
+  }
+  body.dark .widget { --widget-bg: #1e2229; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
+
+  svg { display: block; width: 100%; height: auto; }
+
+  .node-icon {
+    width: 20px; height: 20px;
+    display: inline-block;
+    background-color: currentColor;
+    -webkit-mask: var(--mask) center / contain no-repeat;
+            mask: var(--mask) center / contain no-repeat;
+  }
+
+  .lane-idle { fill: none; stroke: var(--lane-idle); stroke-width: 2.5; stroke-linecap: round; }
+  .flow-line { fill: none; stroke-width: 2.5; stroke-linecap: round; opacity: 0; transition: opacity .8s; }
+  .node-val  { font: 700 13px 'Segoe UI', sans-serif; fill: var(--text); }
+  .node-sub  { font: 400 9.5px 'Segoe UI', sans-serif; fill: var(--text-soft); }
+  .autarky   { font: 600 12.5px 'Segoe UI', sans-serif; fill: var(--text); }
+  .dot { opacity: 0; transition: opacity .6s; }
+
+  .controls {
+    max-width: 660px; margin: 18px auto 0;
+    background: var(--widget-bg, #fff); border-radius: 12px; padding: 14px 18px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.08);
+    font-size: 13px;
+  }
+  body.dark .controls { background: #1e2229; }
+  .controls button {
+    border: 1px solid var(--text-soft); background: transparent; color: var(--text);
+    border-radius: 8px; padding: 5px 10px; margin: 3px 4px 3px 0; cursor: pointer; font-size: 12.5px;
+  }
+  .controls button.active { background: var(--house); border-color: var(--house); color: #fff; }
+  .controls label { margin-left: 12px; }
+  .controls select { margin-left: 4px; }
+  .controls input[type=range] { vertical-align: middle; }
+  .flowlist { margin-top: 8px; font-size: 12px; color: var(--text-soft); }
+  .flowlist b { color: var(--text); }
+  .fitwarn { color: #c0392b; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<h1>Sonnen Energiefluss — Mockup v5 · Punktgröße nach Anteil</h1>
+<div class="sub">Alle Punkte gleich schnell, Punktgröße ∝ Anteil am stärksten aktiven Fluss. Phase-synchroner Start an der Kreisgrenze + Ein-/Ausblenden an den Lane-Enden (kein Poppen mehr). Referenz-Implementierung für <a href="v6-absolute-speed.html">v6 (Geschwindigkeit nach Leistung)</a>.</div>
+
+<div class="widget">
+  <svg id="stage" viewBox="0 0 420 352">
+    <g id="base"></g>    <!-- grey idle skeleton: all 6 lanes -->
+    <g id="flows"></g>   <!-- colored active flows -->
+    <g id="dots"></g>    <!-- moving dots -->
+    <g id="rings">
+      <circle cx="210" cy="52"  r="40" fill="var(--widget-bg)" stroke="var(--solar)"   stroke-width="2.5"/>
+      <circle cx="52"  cy="170" r="40" fill="var(--widget-bg)" stroke="var(--house)"   stroke-width="2.5"/>
+      <circle cx="368" cy="170" r="40" fill="var(--widget-bg)" stroke="var(--battery)" stroke-width="2.5"/>
+      <circle cx="210" cy="288" r="40" fill="var(--widget-bg)" stroke="var(--grid)"    stroke-width="2.5"/>
+    </g>
+    <g id="texts"></g>
+    <text class="autarky" x="210" y="344" text-anchor="middle">— % Eigenstrom</text>
+  </svg>
+
+  <!-- icon overlay, fixed px because widget width is fixed in the mockup -->
+  <div style="position:relative; margin-top:-352px; height:352px; pointer-events:none;">
+    <div class="node-icon" style="--mask:url('solar-battery-4-svgrepo-com.svg'); color:var(--solar);   position:absolute; left:200px; top:22px;"></div>
+    <div class="node-icon" style="--mask:url('electricity-home-svgrepo-com.svg'); color:var(--house); position:absolute; left:42px;  top:140px;"></div>
+    <div class="node-icon" style="--mask:url('battery.svg'); color:var(--battery); position:absolute; left:358px; top:140px;"></div>
+    <div class="node-icon" style="--mask:url('electric-tower-power-line-svgrepo-com.svg'); color:var(--grid); position:absolute; left:200px; top:258px;"></div>
+  </div>
+</div>
+
+<div class="controls">
+  <div>
+    <b>Szenarien:</b>
+    <button data-sc="0">☀️ Mittag (3 Flüsse)</button>
+    <button data-sc="1">🌇 Abend</button>
+    <button data-sc="2">🌃 Nacht</button>
+    <button data-sc="3">🌃⏰ Nacht+TOU-Laden</button>
+    <button data-sc="4">☁️ Bewölkt (2 Quellen)</button>
+    <button data-sc="5">⚡ Tag+TOU-Laden</button>
+    <button data-sc="6">🔋 Voll &amp; Einspeisung</button>
+    <button data-sc="7">🌀 Komplex (3 Flüsse)</button>
+    <button data-sc="8">🧪 100% Entlädt (Worstcase)</button>
+    <button id="theme" style="float:right;">🌙/☀️</button>
+  </div>
+  <div style="margin-top:8px;">
+    <label>Sprache
+      <select id="locale">
+        <option value="de" selected>Deutsch (de)</option>
+        <option value="en">English (en)</option>
+        <option value="nl">Nederlands (nl)</option>
+        <option value="da">Dansk (da)</option>
+        <option value="sv">Svenska (sv)</option>
+      </select>
+    </label>
+    <label>Schwellwert <b id="thVal">10</b> W <input id="th" type="range" min="0" max="100" value="10" step="5"></label>
+    <label>Punkt-Geschwindigkeit <b id="spdVal">1.0</b>× <input id="spd" type="range" min="0.3" max="2.5" step="0.1" value="1"></label>
+  </div>
+  <div class="flowlist" id="flowlist"></div>
+</div>
+
+<script>
+// ------------------------------------------------------------------ geometry
+const R = 40;                 // node circle radius
+const R_IN = 24;              // connectors are clipped to this inner radius (hidden under the circle fill)
+const NODES = {
+  solar: { x:210, y:52  },
+  house: { x:52,  y:170 },
+  bat:   { x:368, y:170 },
+  grid:  { x:210, y:288 },
+};
+
+// 6 edges = exactly 3 lanes per device, even 12 px spacing everywhere.
+// The two MIDDLE lanes are straight through-lines (solar<->grid vertical x=210,
+// battery<->house horizontal y=170); solar->battery and battery<->grid are
+// routed on the RIGHT outer lanes (x=222 / y=158+182), mirrored on the left by
+// solar->house and grid->house (x=198 / y=158+182) — 180°-rotation symmetric,
+// no overlapping line segments (only perpendicular crossings where flows meet).
+// B-G is one bidirectional lane (battery<->grid never both directions at once).
+const EDGES = {
+  'S-H': { pts:[[210,52],[198,60],[198,158],[52,158],[52,170]],  a:'solar', b:'house', color:'solar' },
+  'S-B': { pts:[[210,52],[222,60],[222,158],[368,158],[368,170]], a:'solar', b:'bat',   color:'solar' },
+  'S-G': { pts:[[210,52],[210,288]],                              a:'solar', b:'grid',  color:'solar' }, // straight middle
+  'B-H': { pts:[[368,170],[52,170]],                              a:'bat',   b:'house', color:'battery' }, // straight middle
+  'B-G': { pts:[[368,170],[330,182],[222,182],[222,288]],         a:'bat',   b:'grid',  color:'battery' }, // bidirectional
+  'G-H': { pts:[[210,288],[198,280],[198,182],[90,182]],          a:'grid',  b:'house', color:'grid' },
+};
+// flow -> [edge, direction]  (direction -1 = dots run b -> a)
+const FLOW_EDGE = {
+  'solar>house':['S-H', 1], 'solar>bat':['S-B', 1], 'solar>grid':['S-G', 1],
+  'bat>house':['B-H', 1],   'bat>grid':['B-G', 1],
+  'grid>bat':['B-G', -1],   'grid>house':['G-H', 1],
+};
+const VARCOLOR = { solar:'var(--solar)', battery:'var(--battery)', grid:'var(--grid)' };
+
+// clip a center-to-center polyline so it starts/ends exactly on the circles
+function clipped(pts, srcKey, snkKey) {
+  const s = NODES[srcKey], k = NODES[snkKey];
+  const cross = (a, b, c, r) => {
+    const dx=b[0]-a[0], dy=b[1]-a[1];
+    const fx=a[0]-c.x, fy=a[1]-c.y;
+    const A=dx*dx+dy*dy, B=2*(fx*dx+fy*dy), C=fx*fx+fy*fy-r*r;
+    if (A===0) return null;
+    const disc=B*B-4*A*C; if (disc<0) return null;
+    const t=(-B+Math.sqrt(disc))/(2*A);
+    return (t>=0 && t<=1)? t : null;
+  };
+  let start = pts[0];
+  for (let i=0;i<pts.length-1;i++){
+    const t = cross(pts[i],pts[i+1],s,R_IN);
+    if (t!==null){ start=[pts[i][0]+t*(pts[i+1][0]-pts[i][0]), pts[i][1]+t*(pts[i+1][1]-pts[i][1])]; pts=pts.slice(i+1); pts.unshift(start); break; }
+  }
+  let end = pts[pts.length-1];
+  for (let i=pts.length-1;i>0;i--){
+    const t = cross(pts[i],pts[i-1],k,R_IN);
+    if (t!==null){ end=[pts[i][0]+t*(pts[i-1][0]-pts[i][0]), pts[i][1]+t*(pts[i-1][1]-pts[i][1])]; pts=pts.slice(0,i); pts.push(end); break; }
+  }
+  return 'M '+pts.map(p=>p[0]+' '+p[1]).join(' L ');
+}
+function dist(a,b){ return Math.hypot(a[0]-b.x, a[1]-b.y); }
+function keyOf(pt){
+  return Object.keys(NODES).reduce((a,k)=> dist(pt,NODES[a])<dist(pt,NODES[k])? a:k);
+}
+
+// ------------------------------------------------------------------ svg setup
+const SVGNS='http://www.w3.org/2000/svg';
+
+// grey idle skeleton: all 6 edges, always visible
+const base=document.getElementById('base');
+for (const e of Object.values(EDGES)){
+  const el=document.createElementNS(SVGNS,'path');
+  el.setAttribute('d', clipped(e.pts, e.a, e.b));
+  el.setAttribute('class','lane-idle'); base.appendChild(el);
+}
+
+// colored flow path + dots per edge
+const edgePathEl={}, edgeDots={};
+for (const id in EDGES){
+  const el=document.createElementNS(SVGNS,'path');
+  el.setAttribute('d', clipped(EDGES[id].pts, EDGES[id].a, EDGES[id].b));
+  el.setAttribute('class','flow-line');
+  document.getElementById('flows').appendChild(el); edgePathEl[id]=el;
+  edgeDots[id]=[];
+  for (let i=0;i<18;i++){
+    const d=document.createElementNS(SVGNS,'circle');
+    d.setAttribute('r',2.5); d.setAttribute('class','dot');
+    document.getElementById('dots').appendChild(d); edgeDots[id].push(d);
+  }
+}
+
+// ------------------------------------------------------------------ i18n
+const LOCALES = {
+  de: { code:'de-DE', labels:{solar:'Erzeugung', house:'Verbrauch', bat:'Batterie', grid:'Netz'},
+        states:{charging:'Lädt', discharging:'Entlädt', full:'Voll'}, autarky:'Eigenstrom' },
+  en: { code:'en-GB', labels:{solar:'Production', house:'Consumption', bat:'Battery', grid:'Grid'},
+        states:{charging:'Charging', discharging:'Discharging', full:'Full'}, autarky:'Self-supply' },
+  nl: { code:'nl-NL', labels:{solar:'Productie', house:'Verbruik', bat:'Batterij', grid:'Net'},
+        states:{charging:'Laden', discharging:'Ontladen', full:'Vol'}, autarky:'Eigen stroom' },
+  da: { code:'da-DK', labels:{solar:'Produktion', house:'Forbrug', bat:'Batteri', grid:'Net'},
+        states:{charging:'Lader', discharging:'Aflader', full:'Fuld'}, autarky:'Selvforsyning' },
+  sv: { code:'sv-SE', labels:{solar:'Produktion', house:'Förbrukning', bat:'Batteri', grid:'Nät'},
+        states:{charging:'Laddar', discharging:'Urladdar', full:'Full'}, autarky:'Egenförsörjning' },
+};
+let loc='de';
+
+// ------------------------------------------------------------------ scenarios
+const SCENARIOS = [
+  { name:'Mittag',    soc:38,  state:'charging',    autarky:100, p:1647, c:576,  flows:{ 'solar>house':576, 'solar>bat':1000, 'solar>grid':71 } },
+  { name:'Abend',     soc:40,  state:'discharging', autarky:100, p:0,    c:1000, flows:{ 'bat>house':1000 } },
+  { name:'Nacht',     soc:12,  state:'idle',        autarky:0,   p:0,    c:500,  flows:{ 'grid>house':500 } },
+  { name:'Nacht+TOU', soc:20,  state:'charging',    autarky:0,   p:0,    c:400,  flows:{ 'grid>house':400, 'grid>bat':3000 } },
+  { name:'Bewölkt',   soc:60,  state:'discharging', autarky:100, p:800,  c:1000, flows:{ 'solar>house':800, 'bat>house':200 } },
+  { name:'Tag+TOU',   soc:30,  state:'charging',    autarky:22,  p:576,  c:576,  flows:{ 'solar>house':576, 'grid>bat':2000 } },
+  { name:'Voll/Einspeisung', soc:100, state:'full', autarky:100, p:1647, c:576, flows:{ 'solar>house':576, 'solar>grid':1071 } },
+  { name:'Komplex',   soc:55,  state:'discharging', autarky:100, p:900,  c:1300, flows:{ 'solar>house':900, 'bat>house':200, 'bat>grid':300 } },
+  { name:'100% Entlädt (Worstcase)', soc:100, state:'discharging', autarky:100, p:0, c:800, flows:{ 'bat>house':800 } },
+];
+const L = () => LOCALES[loc];
+function fmt(w){
+  const n = new Intl.NumberFormat(L().code, { maximumFractionDigits:1 });
+  return w>=1000 ? n.format(w/1000)+' kW' : n.format(Math.round(w))+' W';
+}
+
+// ------------------------------------------------------------------ text with auto-fit
+const MAXW = { val:68, sub:56 };   // usable width inside the circle (px)
+function fitText(el, basePx, maxW){
+  el.setAttribute('font-size', basePx);
+  const w = el.getComputedTextLength();
+  if (w > maxW) el.setAttribute('font-size', Math.max(6.5, basePx*maxW/w));
+  return w > maxW ? Math.round((maxW/w)*100)/100 : 1;
+}
+
+function setNodeText(key, val, sub){
+  const n=NODES[key];
+  let t=document.getElementById('txt-'+key);
+  if (!t){
+    t=document.createElementNS(SVGNS,'text');
+    t.setAttribute('text-anchor','middle'); t.id='txt-'+key;
+    const v=document.createElementNS(SVGNS,'tspan'); v.setAttribute('class','node-val'); v.setAttribute('x',n.x);
+    const s=document.createElementNS(SVGNS,'tspan'); s.setAttribute('class','node-sub'); s.setAttribute('x',n.x);
+    t.appendChild(v); t.appendChild(s); document.getElementById('texts').appendChild(t);
+    t._v=v; t._s=s;
+  }
+  t._v.setAttribute('y', n.y+11); t._v.textContent=val;
+  t._s.setAttribute('y', n.y+26); t._s.textContent=sub;
+  const fv=fitText(t._v, 13, MAXW.val);
+  const fs=fitText(t._s, 9.5, MAXW.sub);
+  return { val:fv, sub:fs };   // shrink factors (1 = fits at base size)
+}
+
+// ------------------------------------------------------------------ render
+let scen=SCENARIOS[0], threshold=10, speed=1;
+let activeEdges={};
+
+function render(){
+  const flowsOn = Object.entries(scen.flows).filter(([,w])=>w>threshold);
+  const maxW=flowsOn.length? Math.max(...flowsOn.map(([,w])=>w)) : 1;
+
+  // which edge is active, with which flow color/direction
+  activeEdges={};
+  for (const [f,w] of flowsOn){
+    const [eid,dir] = FLOW_EDGE[f];
+    activeEdges[eid] = { flow:f, dir, w };
+  }
+  for (const id in EDGES){
+    const on = !!activeEdges[id];
+    edgePathEl[id].style.opacity = on?1:0;
+    edgePathEl[id].setAttribute('stroke', on ? VARCOLOR[EDGES[id].color] : 'none');
+    edgeDots[id].forEach(d=>{
+      d.style.opacity = on?1:0;
+      d.setAttribute('fill', on ? VARCOLOR[EDGES[id].color] : 'none');
+    });
+  }
+
+  const charge=(scen.flows['solar>bat']||0)+(scen.flows['grid>bat']||0);
+  const discharge=(scen.flows['bat>house']||0)+(scen.flows['bat>grid']||0);
+  const gridIn=(scen.flows['grid>house']||0)+(scen.flows['grid>bat']||0);
+  const gridOut=(scen.flows['bat>grid']||0)+(scen.flows['solar>grid']||0);
+  const st = scen.state==='charging'? L().states.charging : scen.state==='discharging'? L().states.discharging : scen.state==='full'? L().states.full : '·';
+
+  let worst=1, worstTxt='';
+  const put=(k,v,s)=>{ const f=setNodeText(k,v,s); if (Math.min(f.val,f.sub)<worst){ worst=Math.min(f.val,f.sub); worstTxt=`${v} / ${s}`; } };
+  put('solar', fmt(scen.p), L().labels.solar);
+  put('house', fmt(scen.c), L().labels.house);
+  put('bat',   fmt(charge||discharge||0), `${scen.soc} %`);
+  put('grid',  fmt(gridIn||gridOut||0), L().labels.grid);
+  document.querySelector('.autarky').textContent=`${scen.autarky} % ${L().autarky}`;
+
+  document.getElementById('flowlist').innerHTML =
+    `<b>${scen.name}</b> · PV ${fmt(scen.p)} · Haus ${fmt(scen.c)} · SoC ${scen.soc} % (${st}) · Autarkie ${scen.autarky} %<br>`+
+    (flowsOn.length? flowsOn.map(([f,w])=>`<span style="color:${{solar:'#a88a00',bat:'#3f7d24',grid:'#5a6a80'}[f.split('>')[0]]}">●</span> ${f.replace('>',' → ')}: <b>${fmt(w)}</b> · ${Math.round(100*w/maxW)} % Anteil`).join(' &nbsp; ') : '<i>keine Flüsse über Schwellwert</i>')+
+    (worst<1 ? `<br><span class="fitwarn">⚠ Text-Fit: „${worstTxt}" braucht ${worst}× Schriftgröße</span>` : '');
+}
+
+// ------------------------------------------------------------------ animation
+// Equal speed for all dots; dot radius follows the flow's share.
+// Global spacing + shared phase origin => streams enter the circles in sync;
+// fade-in/out ramps at the lane ends remove the popping noise.
+const S_GLOBAL = 28;                       // px between dots (global => phase-locked)
+const N_SLOTS = 18;
+const CYCLE = S_GLOBAL * N_SLOTS;
+const FADE = 12;                           // px fade-in/out ramp at lane ends
+
+let elapsed=0, last=performance.now();
+function tick(now){
+  elapsed += (now-last)/1000; last=now;
+  const act=Object.values(activeEdges);
+  const maxW=act.length? Math.max(...act.map(a=>a.w)) : 1;
+  for (const id in EDGES){
+    const a=activeEdges[id];
+    if (!a) continue;
+    const pl=edgePathEl[id], len=pl.getTotalLength();
+    const share=a.w/maxW;                               // 0..1 relative share
+    const r=1.6 + 3.4*Math.sqrt(share);                 // radius 1.6..5 px (area ~ share)
+    const v=42*speed;                                   // equal speed
+    const base=elapsed*v;
+    edgeDots[id].forEach((d,j)=>{
+      const p=(base + j*S_GLOBAL) % CYCLE;
+      if (p<=len){
+        const pos = a.dir===1? p : len-p;
+        const pt=pl.getPointAtLength(pos);
+        d.setAttribute('r', r);
+        d.setAttribute('cx',pt.x); d.setAttribute('cy',pt.y);
+        d.style.opacity=Math.min(1, p/FADE, (len-p)/FADE);
+      } else {
+        d.style.opacity=0;
+      }
+    });
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+// ------------------------------------------------------------------ controls
+document.querySelectorAll('button[data-sc]').forEach(b=>{
+  b.onclick=()=>{ scen=SCENARIOS[+b.dataset.sc]; render();
+    document.querySelectorAll('button[data-sc]').forEach(x=>x.classList.toggle('active',x===b)); };
+});
+document.querySelector('button[data-sc="0"]').classList.add('active');
+document.getElementById('locale').onchange=e=>{ loc=e.target.value; render(); };
+document.getElementById('th').oninput=e=>{ threshold=+e.target.value; document.getElementById('thVal').textContent=threshold; render(); };
+document.getElementById('spd').oninput=e=>{ speed=+e.target.value; document.getElementById('spdVal').textContent=speed.toFixed(1); };
+document.getElementById('theme').onclick=()=>document.body.classList.toggle('dark');
+render();
+</script>
+</body>
+</html>
