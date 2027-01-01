@@ -139,6 +139,33 @@ describe('EnergyFlow.allocate', () => {
     expect(flows['battery-grid']).toBe(0);
   });
 
+  test('conflict resolution runs before the export cap, so the cap cannot flip the dominant direction', () => {
+    const flows = allocationOf({
+      gridImportW: 500,
+      batteryChargeW: 500,
+      batteryDischargeW: 800,
+      gridExportW: 100,
+    });
+    // raw battery->grid (800) dominates grid->battery (500) and survives;
+    // only the surviving direction is then capped down to the export power
+    expect(flows['battery-grid']).toBe(100);
+    expect(flows['grid-battery']).toBe(0);
+  });
+
+  test('import and battery discharge can feed the household concurrently (noise tolerance)', () => {
+    const flows = allocationOf({
+      consumptionW: 400,
+      gridImportW: 300,
+      batteryDischargeW: 200,
+    });
+    // household is fed solar -> battery -> grid: the battery discharge is
+    // consumed first, the remaining household load comes from the import
+    expect(flows['battery-house']).toBe(200);
+    expect(flows['grid-house']).toBe(200);
+    expect(flows['battery-grid']).toBe(0);
+    expect(flows['grid-battery']).toBe(0);
+  });
+
   test('surplus export is capped by the measured export power', () => {
     const flows = allocationOf({ productionW: 1647, consumptionW: 576, gridExportW: 500 });
     expect(flows['solar-grid']).toBeCloseTo(500);

@@ -1,21 +1,21 @@
-import { EnergyFlow, FlowAllocation, FlowEdge, PowerLimitsLike } from '../../domain/EnergyFlow';
+import { EnergyFlow, FlowAllocation, PowerLimitsLike } from '../../domain/EnergyFlow';
 
 /**
  * Data source for the "Sonnen Energiefluss" widget.
  *
- * Follows the stats widget's convention: the first device of each of the four
- * meter drivers provides the current node powers. The per-edge flows are
- * allocated server-side (see `domain/EnergyFlow.ts`) so the widget frontend
- * only renders. The speed reference (inverter max) comes from the app-level
- * `sonnenLimitsUpdate` bus cache — no battery API call is made here.
+ * Everything comes from the master battery device: SoC and battery
+ * charge/discharge from its device state, production/consumption/grid/autarky
+ * from the app-level snapshot of the master's poll fan-out
+ * (`sonnenBatterieUpdate`, see `app.ts` and `domain/BatteryFlowSnapshot.ts`).
+ * The derived meter devices are NOT required to be paired.
  */
-
-interface DeviceLike {
-  getState: () => Record<string, unknown>;
-}
 
 interface DriverLike {
   getDevices: () => DeviceLike[];
+}
+
+interface DeviceLike {
+  getState: () => Record<string, unknown>;
 }
 
 interface HomeyLike {
@@ -23,7 +23,16 @@ interface HomeyLike {
   drivers: { getDrivers: () => Record<string, DriverLike | undefined> };
   app?: {
     getFlowLimits?: () => PowerLimitsLike | null;
+    getFlowSnapshot?: () => FlowSnapshotLike | null;
   };
+}
+
+interface FlowSnapshotLike {
+  productionW: number;
+  consumptionW: number;
+  gridImportW: number;
+  gridExportW: number;
+  autarkyPercent: number | null;
 }
 
 export interface WidgetNodeValues {
@@ -34,30 +43,23 @@ export interface WidgetNodeValues {
   batteryChargeW: number | null;
   batteryDischargeW: number | null;
   socPercent: number | null;
-  autarkyPercent: number | null;
 }
 
 export interface WidgetFlowData {
   nodes: WidgetNodeValues;
   flows: FlowAllocation;
+  /**
+   * Live self-supply share of the current household consumption in percent
+   * ("Self-supply"), or `null` when there is no measurable consumption.
+   */
+  selfSupplyPercent: number | null;
   /** Reference power for the "speed by power" style (see EnergyFlow.speedReference). */
   referenceW: number;
   /** Where the reference came from ('site' | 'inverter' | fallback), for diagnostics. */
   referenceSource: string;
 }
 
-const DRIVER_IDS = {
-  battery: 'sonnenbatterie',
-  grid: 'sonnenbatterie_gridmeter',
-  household: 'sonnenbatterie_householdmeter',
-  solar: 'sonnenbatterie_solarpanel',
-} as const;
-
-function firstDevice(homey: HomeyLike, driverId: string): DeviceLike | null {
-  const driver = homey.drivers.getDrivers()[driverId];
-  const devices = driver?.getDevices();
-  return devices && devices.length > 0 ? devices[0] : null;
-}
+const MASTER_DRIVER_ID = 'sonnenbatterie';
 
 function stateNumber(state: Record<string, unknown>, capability: string): number | null {
   const raw = state[capability];
@@ -75,35 +77,29 @@ module.exports = {
       batteryChargeW: null,
       batteryDischargeW: null,
       socPercent: null,
-      autarkyPercent: null,
     };
 
     try {
-      const batteryState = firstDevice(homey, DRIVER_IDS.battery)?.getState() ?? null;
-      const gridState = firstDevice(homey, DRIVER_IDS.grid)?.getState() ?? null;
-      const householdState = firstDevice(homey, DRIVER_IDS.household)?.getState() ?? null;
-      const solarState = firstDevice(homey, DRIVER_IDS.solar)?.getState() ?? null;
+      const masterDriver = homey.drivers.getDrivers()[MASTER_DRIVER_ID];
+      const masterState = masterDriver?.getDevices()[0]?.getState() ?? null;
+      if (masterState) {
+        nodes.socPercent = stateNumber(masterState, 'measure_battery');
+        nodes.batteryChargeW = stateNumber(masterState, 'to_battery_capability');
+        nodes.batteryDischargeW = stateNumber(masterState, 'from_battery_capability');
+      }
 
-      if (batteryState) {
-        nodes.socPercent = stateNumber(batteryState, 'measure_battery');
-        nodes.batteryChargeW = stateNumber(batteryState, 'to_battery_capability');
-        nodes.batteryDischargeW = stateNumber(batteryState, 'from_battery_capability');
-      }
-      if (gridState) {
-        nodes.gridImportW = stateNumber(gridState, 'grid_consumption_current_capability');
-        nodes.gridExportW = stateNumber(gridState, 'grid_feed_in_current_capability');
-      }
-      if (householdState) {
-        nodes.consumptionW = stateNumber(householdState, 'consumption_current_capability');
-        nodes.autarkyPercent = stateNumber(householdState, 'autarky_capability');
-      }
-      if (solarState) {
-        nodes.productionW = stateNumber(solarState, 'production_current_capability');
+      const snapshot = homey.app?.getFlowSnapshot?.() ?? null;
+      if (snapshot) {
+        nodes.productionW = snapshot.productionW;
+        nodes.consumptionW = snapshot.consumptionW;
+        nodes.gridImportW = snapshot.gridImportW;
+        nodes.gridExportW = snapshot.gridExportW;
       }
 
       const limits: PowerLimitsLike | null = homey.app?.getFlowLimits?.() ?? null;
+      const usable = EnergyFlow.isUsable(limits);
       const referenceW = EnergyFlow.speedReference(limits);
-      const referenceSource = limits && limits.source !== 'default' ? limits.source : 'fallback';
+      const referenceSource = usable ? limits.source : 'fallback';
 
       const flows: FlowAllocation = EnergyFlow.allocate({
         productionW: nodes.productionW ?? 0,
@@ -114,7 +110,13 @@ module.exports = {
         batteryDischargeW: nodes.batteryDischargeW ?? 0,
       });
 
-      return { nodes, flows, referenceW, referenceSource };
+      return {
+        nodes,
+        flows,
+        selfSupplyPercent: EnergyFlow.selfSupplyShare(flows, nodes.consumptionW ?? 0),
+        referenceW,
+        referenceSource,
+      };
     } catch (error) {
       homey.log('Energiefluss widget: error collecting widget data', error);
       return {
@@ -127,12 +129,10 @@ module.exports = {
           batteryChargeW: 0,
           batteryDischargeW: 0,
         }),
+        selfSupplyPercent: null,
         referenceW: EnergyFlow.speedReference(null),
         referenceSource: 'fallback',
       };
     }
   },
 };
-
-// Re-export for consumers that want the edge type alongside the data shape.
-export type { FlowEdge };

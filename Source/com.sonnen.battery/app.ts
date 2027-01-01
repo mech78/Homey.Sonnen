@@ -1,6 +1,8 @@
 import Homey from 'homey';
 import { initialize } from './lib/LocalizationService';
 import { PowerLimits } from './domain/TargetPowerLimits';
+import { SonnenState } from './domain/SonnenState';
+import { BatteryFlowSnapshot, FlowSnapshot, StatusJson } from './domain/BatteryFlowSnapshot';
 
 module.exports = class BatteryApp extends Homey.App {
 
@@ -23,6 +25,7 @@ module.exports = class BatteryApp extends Homey.App {
     initialize(this);
 
     this.homey.on('sonnenLimitsUpdate', this.onLimitsUpdate);
+    this.homey.on('sonnenBatterieUpdate', this.onBatterieUpdate);
     this.homey.on('unload', this.onUninitialize);
   }
 
@@ -36,6 +39,24 @@ module.exports = class BatteryApp extends Homey.App {
    */
   public getFlowLimits(): PowerLimits | null {
     return this.flowLimits;
+  }
+
+  /**
+   * Latest flow snapshot fanned out by the master battery device on the
+   * `sonnenBatterieUpdate` bus event (emitted on every poll, including the
+   * immediate read on device startup). Cached at app level so both widgets
+   * can read production/consumption/grid/autarky entirely from the master,
+   * without requiring the derived meter devices to be paired. `null` only
+   * before the very first poll.
+   */
+  private flowSnapshot: FlowSnapshot | null = null;
+
+  private onBatterieUpdate = (_currentState: SonnenState, statusJson: StatusJson): void => {
+    this.flowSnapshot = BatteryFlowSnapshot.extract(statusJson);
+  };
+
+  public getFlowSnapshot(): FlowSnapshot | null {
+    return this.flowSnapshot;
   }
 
   /**

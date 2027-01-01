@@ -73,12 +73,27 @@ export class EnergyFlow {
     const solarBattery = Math.min(production - solarHouse, batteryCharge);
     let gridBattery = Math.min(gridImport - gridHouse, batteryCharge - solarBattery);
 
-    // Surplus to grid: what is left of solar / battery discharge, capped by
-    // the measured export power (export-limited or grid-outage scenarios
-    // must not render a flow that physically does not exist). An unknown
-    // export power (null, e.g. grid meter missing) does not cap.
+    // Surplus to grid: what is left of solar / battery discharge
     let solarGrid = Math.max(0, production - solarHouse - solarBattery);
     let batteryGrid = Math.max(0, batteryDischarge - batteryHouse);
+
+    // Conflict resolution for physically inconsistent inputs (e.g. battery
+    // charge and discharge both positive from measurement noise): the shared
+    // battery<->grid exchange lane renders one direction only, so the
+    // dominant direction wins and the smaller flow is dropped. Runs BEFORE
+    // the export cap so the cap cannot flip which direction dominates.
+    if (gridBattery > 0 && batteryGrid > 0) {
+      if (gridBattery >= batteryGrid) {
+        batteryGrid = 0;
+      } else {
+        gridBattery = 0;
+      }
+    }
+
+    // Cap the remaining export surplus by the measured export power
+    // (export-limited or grid-outage scenarios must not render a flow that
+    // physically does not exist). An unknown export power (null, e.g. grid
+    // meter missing) does not cap.
     if (inputs.gridExportW !== null && inputs.gridExportW !== undefined) {
       const gridExport = this.sanitize(inputs.gridExportW);
       if (solarGrid + batteryGrid > gridExport) {
@@ -86,18 +101,6 @@ export class EnergyFlow {
         const scale = gridExport / (solarGrid + batteryGrid);
         solarGrid *= scale;
         batteryGrid *= scale;
-      }
-    }
-
-    // Conflict resolution for physically inconsistent inputs (e.g. battery
-    // charge and discharge both positive from measurement noise): the shared
-    // battery<->grid exchange lane renders one direction only, so the
-    // dominant direction wins and the smaller flow is dropped.
-    if (gridBattery > 0 && batteryGrid > 0) {
-      if (gridBattery >= batteryGrid) {
-        batteryGrid = 0;
-      } else {
-        gridBattery = 0;
       }
     }
 
@@ -118,6 +121,18 @@ export class EnergyFlow {
   }
 
   /**
+   * True when the limits are real (not the app-wide family default) and
+   * usable for the speed reference. Shared by `speedReference` and the
+   * widget API's `referenceSource` reporting so both can never disagree.
+   */
+  public static isUsable(limits: PowerLimitsLike | null | undefined): limits is PowerLimitsLike {
+    return limits !== null && limits !== undefined
+      && limits.source !== 'default'
+      && Number.isFinite(limits.charge) && limits.charge > 0
+      && Number.isFinite(limits.discharge) && limits.discharge > 0;
+  }
+
+  /**
    * Reference power in watts used by the "speed by power" animation style:
    * a flow at the reference power runs at maximum dot speed.
    *
@@ -127,14 +142,10 @@ export class EnergyFlow {
    * instead of being spread over 46000 W.
    */
   public static speedReference(limits: PowerLimitsLike | null | undefined): number {
-    const usable = limits !== null && limits !== undefined
-      && limits.source !== 'default'
-      && Number.isFinite(limits.charge) && limits.charge > 0
-      && Number.isFinite(limits.discharge) && limits.discharge > 0;
-    if (!usable) {
+    if (!this.isUsable(limits)) {
       return FALLBACK_REFERENCE_W;
     }
-    return Math.max(1, Math.min(limits!.charge, limits!.discharge));
+    return Math.max(1, Math.min(limits.charge, limits.discharge));
   }
 
   /**
@@ -163,6 +174,27 @@ export class EnergyFlow {
     return Math.min(1, Math.max(0, value / reference));
   }
 
+  /**
+   * Live self-supply share of the current household consumption in percent:
+   * which share is supplied by solar and battery right now (vs. the grid).
+   *
+   * Returns `null` when there is no measurable consumption (<= 0) — the
+   * share is undefined there, never 0 or 100, and the widget renders
+   * "- % Self-supply" to avoid flickering. Division by zero is impossible:
+   * the denominator is checked before the division.
+   */
+  public static selfSupplyShare(
+    flows: Pick<FlowAllocation, 'solar-house' | 'battery-house'>,
+    consumptionW: number,
+  ): number | null {
+    const consumption = this.sanitize(consumptionW);
+    if (consumption <= 0) {
+      return null;
+    }
+    const own = this.sanitize(flows['solar-house']) + this.sanitize(flows['battery-house']);
+    return Math.min(100, own / consumption * 100);
+  }
+
   private static sanitize(value: unknown): number {
     const num = typeof value === 'string' ? parseFloat(value) : value;
     if (typeof num !== 'number' || !Number.isFinite(num)) {
@@ -181,7 +213,7 @@ export class EnergyFlow {
 export interface PowerLimitsLike {
   charge: number;
   discharge: number;
-  source: 'site' | 'inverter' | 'default' | string;
+  source: string;
 }
 
 /** Hardcoded fallback when no real power limits are available (user decision). */
