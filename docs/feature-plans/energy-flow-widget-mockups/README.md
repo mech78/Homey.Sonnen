@@ -11,6 +11,7 @@ These files are **documentation only** and are deliberately kept outside
 |---|---|
 | `v6-absolute-speed.html` | **Speed by power** — dot speed scales with `power / inverter max` (absolute, reference power slider incl. 4,6/8/10 kW presets) |
 | `v5-dot-size.html` | **Dot size by share** — all dots move equally fast, dot radius scales with the flow's share of the strongest active flow |
+| `v7-size-readability.html` | **Readability study** (widget-independent, its own style button only affects the study) — led to the final node geometry: circles r=48, value 14 px bold at +7, sub-label 13 px at +23, dynamic chord-based auto-fit, viewBox 420×360, autarky line 13 px (shared sub-label size) at y=354 |
 
 Both share the same validated layout and rendering details:
 
@@ -36,4 +37,14 @@ python3 -m http.server 8777
 
 Earlier design iterations (layout baseline, per-flow lane experiments v2–v4) were
 used during design but are not kept here; `v5`/`v6` are the approved reference
-implementations to port into `widgets/sonnen-energiefluss/public/index.html`.
+implementations to port into `widgets/sonnen-energiefluss/public/index.html`,
+and `v7` is the readability study whose final state (preset K, both geometry
+toggles) was applied to the widget afterwards — in the shipped widget the
+autarky line is 13 px, sharing the sub-label size variable.
+
+`generate-widget-previews.py` regenerates the widget's App Store preview images
+(`widgets/sonnen-energiefluss/preview-{light,dark}.png`) per the App Store
+guidelines §1.10 (1024×1024, transparent, simplified shapes, no text — grey
+placeholder pills instead). Requires `cairosvg` and `Pillow`:
+
+    python3 docs/feature-plans/energy-flow-widget-mockups/generate-widget-previews.py
