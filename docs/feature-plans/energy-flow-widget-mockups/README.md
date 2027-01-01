@@ -1,4 +1,4 @@
-# Energy-flow widget mockups (v5 / v6)
+# Energy-flow widget mockups (v5–v7)
 
 Interactive HTML mockups that served as the validated design reference for the
 "Sonnen Energiefluss" widget — see the feature plan in
@@ -40,7 +40,7 @@ used during design but are not kept here; `v5`/`v6` are the approved reference
 implementations to port into `widgets/sonnen-energiefluss/public/index.html`,
 and `v7` is the readability study whose final state (preset K, both geometry
 toggles) was applied to the widget afterwards — in the shipped widget the
-autarky line is 13 px, sharing the sub-label size variable.
+self-supply line is 15 px, sharing the sub-label size variable (the daily Autarkie stays out of the widget).
 
 `generate-widget-previews.py` regenerates the widget's App Store preview images
 (`widgets/sonnen-energiefluss/preview-{light,dark}.png`) per the App Store

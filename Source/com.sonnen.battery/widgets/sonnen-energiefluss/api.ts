@@ -4,7 +4,7 @@ import { EnergyFlow, FlowAllocation, PowerLimitsLike } from '../../domain/Energy
  * Data source for the "Sonnen Energiefluss" widget.
  *
  * Everything comes from the master battery device: SoC and battery
- * charge/discharge from its device state, production/consumption/grid/autarky
+ * charge/discharge from its device state, production/consumption/grid
  * from the app-level snapshot of the master's poll fan-out
  * (`sonnenBatterieUpdate`, see `app.ts` and `domain/BatteryFlowSnapshot.ts`).
  * The derived meter devices are NOT required to be paired.
@@ -32,7 +32,6 @@ interface FlowSnapshotLike {
   consumptionW: number;
   gridImportW: number;
   gridExportW: number;
-  autarkyPercent: number | null;
 }
 
 export interface WidgetNodeValues {
