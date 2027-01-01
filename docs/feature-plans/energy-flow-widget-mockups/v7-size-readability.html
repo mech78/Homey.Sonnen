@@ -54,10 +54,10 @@
     -webkit-mask: var(--mask) center / contain no-repeat;
             mask: var(--mask) center / contain no-repeat;
   }
-  .icon-solar { --mask:url('solar-battery-4-svgrepo-com.svg'); color: var(--solar);   left: 47.619%; top: 7.941%; }   /* 27 / 340 */
-  .icon-house { --mask:url('electricity-home-svgrepo-com.svg'); color: var(--house);  left: 11.190%; top: 41.176%; }  /* 147 / 340 */
-  .icon-bat   { --mask:url('battery.svg'); color: var(--battery); left: 84.048%;      top: 41.176%; }  /* 140 / 340 */
-  .icon-grid  { --mask:url('electric-tower-power-line-svgrepo-com.svg'); color: var(--grid); left: 47.619%; top: 74.412%; } /* 253 / 340 */
+  .icon-solar { --mask:url('solar-battery-4-svgrepo-com.svg'); color: var(--solar);   left: 47.619%; top: 5.588%; }   /* 19 / 340 */
+  .icon-house { --mask:url('electricity-home-svgrepo-com.svg'); color: var(--house);  left: 11.905%; top: 37.941%; }  /* 129 / 340 */
+  .icon-bat   { --mask:url('battery.svg'); color: var(--battery); left: 83.333%;      top: 37.941%; }  /* 129 / 340 */
+  .icon-grid  { --mask:url('electric-tower-power-line-svgrepo-com.svg'); color: var(--grid); left: 47.619%; top: 70.294%; } /* 239 / 340 */
 
   .lane-idle { fill: none; stroke: var(--lane-idle); stroke-width: 2.5; stroke-linecap: round; }
   .flow-line { fill: none; stroke-width: 2.5; stroke-linecap: round; opacity: 0; transition: opacity .8s; }
@@ -98,10 +98,10 @@
       <g id="flows"></g>
       <g id="dots"></g>
       <g id="rings">
-        <circle class="ring" cx="210" cy="57"  r="53" fill="var(--widget-bg,#fff)" stroke="var(--solar)"   stroke-width="2.5"/>
-        <circle class="ring" cx="57"  cy="170" r="53" fill="var(--widget-bg,#fff)" stroke="var(--house)"   stroke-width="2.5"/>
-        <circle class="ring" cx="363" cy="170" r="53" fill="var(--widget-bg,#fff)" stroke="var(--battery)" stroke-width="2.5"/>
-        <circle class="ring" cx="210" cy="283" r="53" fill="var(--widget-bg,#fff)" stroke="var(--grid)"    stroke-width="2.5"/>
+        <circle class="ring" cx="210" cy="60"  r="57" fill="var(--widget-bg,#fff)" stroke="var(--solar)"   stroke-width="2.5"/>
+        <circle class="ring" cx="60"  cy="170" r="57" fill="var(--widget-bg,#fff)" stroke="var(--house)"   stroke-width="2.5"/>
+        <circle class="ring" cx="360" cy="170" r="57" fill="var(--widget-bg,#fff)" stroke="var(--battery)" stroke-width="2.5"/>
+        <circle class="ring" cx="210" cy="280" r="57" fill="var(--widget-bg,#fff)" stroke="var(--grid)"    stroke-width="2.5"/>
       </g>
       <g id="texts"></g>
       <text class="selfSupply" id="selfSupplyText" x="8" y="235" text-anchor="start">- % Self-supply</text>
@@ -139,7 +139,7 @@
     <button data-fs="sub12dark">H · 14/12 dunkel</button>
     <button data-fs="sub125">I · 14/12,5 grau</button>
     <button data-fs="sub125dark">J · 14/12,5 dunkel</button>
-    <button data-fs="sub13">K · 14/13 grau</button>
+    <button data-fs="sub13">K · 16/15 grau</button>
     <button data-fs="sub13dark">L · 14/13 dunkel</button>
     <label>Widget-Breite <b id="wVal">340</b> px <input id="w" type="range" min="260" max="420" value="340" step="10"></label>
     <br>
@@ -165,18 +165,18 @@
 // ------------------------------------------------------------------ geometry
 const R = 40;
 const NODES = {
-  solar: { x:210, y:57  },
-  house: { x:57,  y:170 },
-  bat:   { x:363, y:170 },
-  grid:  { x:210, y:283 },
+  solar: { x:210, y:60  },
+  house: { x:60,  y:170 },
+  bat:   { x:360, y:170 },
+  grid:  { x:210, y:280 },
 };
 const EDGES = {
-  'S-H': { pts:[[210,57],[198,60],[198,158],[57,158],[57,170]],  a:'solar', b:'house', color:'solar' },
-  'S-B': { pts:[[210,57],[222,60],[222,158],[363,158],[363,170]], a:'solar', b:'bat',   color:'solar' },
+  'S-H': { pts:[[210,60],[198,60],[198,158],[60,158],[60,170]],  a:'solar', b:'house', color:'solar' },
+  'S-B': { pts:[[210,60],[222,60],[222,158],[360,158],[360,170]], a:'solar', b:'bat',   color:'solar' },
   'S-G': { pts:[[210,57],[210,283]],                              a:'solar', b:'grid',  color:'solar' },
-  'B-H': { pts:[[363,170],[57,170]],                              a:'bat',   b:'house', color:'battery' },
+  'B-H': { pts:[[360,170],[60,170]],                              a:'bat',   b:'house', color:'battery' },
   'B-G': { pts:[[363,170],[330,182],[222,182],[222,283]],         a:'bat',   b:'grid',  color:'battery' },
-  'G-H': { pts:[[210,283],[198,280],[198,182],[90,182]],          a:'grid',  b:'house', color:'grid' },
+  'G-H': { pts:[[210,280],[198,280],[198,182],[90,182]],          a:'grid',  b:'house', color:'grid' },
 };
 const FLOW_EDGE = {
   'solar>house':['S-H',1], 'solar>bat':['S-B',1], 'solar>grid':['S-G',1],
@@ -274,12 +274,12 @@ const PRESETS = {
   sub12dark: { fsVal:14, fsSub:12, subDark:true },
   sub125:  { fsVal:14, fsSub:12.5, subDark:false },
   sub125dark: { fsVal:14, fsSub:12.5, subDark:true },
-  sub13:   { fsVal:14, fsSub:13, subDark:false },
-  sub13dark: { fsVal:14, fsSub:13, subDark:true },
+  sub13:   { fsVal:16, fsSub:15, subDark:false },
+  sub13dark: { fsVal:16, fsSub:15, subDark:true },
 };
 let preset='sub13';
-let ringR = 53;
-let valOff = 7, subOff = 23;
+let ringR = 57;
+let valOff = -2, subOff = 16;
 
 // usable width = chord of the circle at the glyph box's lowest row
 function maxWFor(offset, size){
@@ -360,7 +360,7 @@ function render(){
   const ssEl = document.getElementById('selfSupplyText');
   ssEl.setAttribute('x', 8); // left-aligned to the card edge, under the household ring
   ssEl.setAttribute('text-anchor', 'start');
-  ssEl.setAttribute('y', NODES.house.y + 72); // below the household ring, with breathing room
+  ssEl.setAttribute('y', NODES.house.y + 74); // below the household ring, with breathing room
   ssEl.textContent = (ss === null ? '-' : Math.round(ss)) + ' % ' + LOCALES[loc].selfSupply;
   ssEl.style.opacity = 1;
   put('bat',   fmt(charge||discharge||0), `${scen.soc} % ${LOCALES[loc].labels.bat}`);
