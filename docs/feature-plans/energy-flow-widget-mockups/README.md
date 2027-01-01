@@ -45,6 +45,10 @@ autarky line is 13 px, sharing the sub-label size variable.
 `generate-widget-previews.py` regenerates the widget's App Store preview images
 (`widgets/sonnen-energiefluss/preview-{light,dark}.png`) per the App Store
 guidelines §1.10 (1024×1024, transparent, simplified shapes, no text — grey
-placeholder pills instead). Requires `cairosvg` and `Pillow`:
+placeholder pills instead). Requires Python packages `cairosvg` and `Pillow`
+(`pip install cairosvg Pillow`). Note: the previews depict the *simplified*
+widget icon-style; they intentionally do not track the latest geometry
+refinements — regenerate only if the App Store look should follow a
+redesign.
 
     python3 docs/feature-plans/energy-flow-widget-mockups/generate-widget-previews.py
