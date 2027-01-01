@@ -69,7 +69,8 @@
     "fromBattery": "Batterij",
     "fromGrid": "Net",
     "charging": "Laadt",
-    "discharging": "Ontlaadt"
+    "discharging": "Ontlaadt",
+    "idle": "Inactief"
   },
   "device": {
     "solarPanel": "zonnepaneel",

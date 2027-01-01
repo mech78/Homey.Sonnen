@@ -183,7 +183,8 @@
           document.getElementById('batteryLevel').style.width = widgetData.percentage + 'px';
           const stateSuffix =
             widgetData.chargingState === 'charging' ? ' - ' + Homey.__('widget.charging') :
-            widgetData.chargingState === 'discharging' ? ' - ' + Homey.__('widget.discharging') : '';
+            widgetData.chargingState === 'discharging' ? ' - ' + Homey.__('widget.discharging') :
+            widgetData.chargingState === 'idle' ? ' - ' + Homey.__('widget.idle') : '';
           document.getElementById('batteryPercentage').innerText = widgetData.percentage + '%' + stateSuffix;
         } else {
           document.getElementById('batteryPercentage').innerText = '-%';

@@ -69,7 +69,8 @@
     "fromBattery": "Batterie",
     "fromGrid": "Netz",
     "charging": "Lädt",
-    "discharging": "Entlädt"
+    "discharging": "Entlädt",
+    "idle": "Leerlauf"
   },
   "device": {
     "solarPanel": "Solarmodul",

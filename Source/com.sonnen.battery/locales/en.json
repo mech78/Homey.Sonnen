@@ -69,7 +69,8 @@
     "fromBattery": "Battery",
     "fromGrid": "Grid",
     "charging": "Charging",
-    "discharging": "Discharging"
+    "discharging": "Discharging",
+    "idle": "Idle"
   },
   "device": {
     "solarPanel": "solar panel",

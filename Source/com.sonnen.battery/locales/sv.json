@@ -69,7 +69,8 @@
     "fromBattery": "Batteri",
     "fromGrid": "Nät",
     "charging": "Laddar",
-    "discharging": "Urladdar"
+    "discharging": "Urladdar",
+    "idle": "Inaktiv"
   },
   "device": {
     "solarPanel": "solpanel",
