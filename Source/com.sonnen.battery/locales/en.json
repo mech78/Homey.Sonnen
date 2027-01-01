@@ -138,6 +138,6 @@
     "label_house": "Consumption",
     "label_battery": "Battery",
     "label_grid": "Grid",
-    "autarky": "Self-supply"
+    "self_supply": "Self-supply"
   }
 }

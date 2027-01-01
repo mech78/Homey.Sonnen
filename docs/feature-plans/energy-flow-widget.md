@@ -16,7 +16,8 @@ Additionally fix the refresh bug of the existing "Sonnen Batterie" stats widget.
 
 ## 2. Visual design (validated in mockups)
 
-**Layout — central bus cross, 180°-rotation-symmetric** (mockup `index.html`, viewBox 420×352):
+**Layout — central bus cross, 180°-rotation-symmetric** (final geometry, validated in the v7
+readability study, viewBox 420×360):
 
 | node | position | icon (existing app SVG, CSS mask) | ring/label color |
 |---|---|---|---|
@@ -25,8 +26,10 @@ Additionally fix the refresh bug of the existing "Sonnen Batterie" stats widget.
 | Battery | right (368,170) | `battery.svg` | green |
 | Grid | bottom (210,288) | `electric-tower-power-line-svgrepo-com.svg` | grey-blue |
 
-- Node circles r=40, **opaque fill** (widget background) painted **above** the dot layer; icon,
-  bold value and small label sit **inside** the circle (value y+11, label y+26).
+- Node circles r=**48** (v7 readability study), **opaque fill** (widget background) painted
+  **above** the dot layer; icon, bold value and small label sit **inside** the circle
+  (value baseline +7 at 14 px bold, label +23 at 13 px regular); viewBox 420×360, widget
+  height "86%".
 - **Exactly 3 lanes per device**, even 12 px spacing — modeled as **6 edges**:
   - middle lanes are **straight through-lines**: solar↔grid (vertical x=210),
     battery↔household (horizontal y=170)
@@ -41,26 +44,32 @@ Additionally fix the refresh bug of the existing "Sonnen Batterie" stats widget.
   node circles (never floating over the ring). Verified in mockups.
 - Node texts: value (W/kW, locale-formatted) + short label; battery shows only **SoC %**
   (direction of dots conveys charging/discharging — user decision, no "Lädt/Entlädt" text).
-- Autarky line at bottom center: e.g. "100 % Eigenstrom" (from existing `autarky` capability).
+- Self-supply line at bottom center: "**- % / X % <term>**" — the **live** share of the current
+  household consumption supplied by solar and battery, computed from the flow allocation
+  (`EnergyFlow.selfSupplyShare`); renders "- %" when there is no measurable consumption.
+  The daily **Autarkie** deliberately stays out of the widget (a cumulate does not belong in
+  a live view) and remains on the household device (`autarky_capability`) and Insights.
 - Adaptive font shrink (auto-fit to usable chord width) guards long localized strings;
   overflow indicator during development (`⚠ Text-Fit` warning in mockup).
 
 ## 3. Data & flow model
 
-**Source data — device capabilities only, no direct battery API polling in the widget API**
-(same convention as the existing stats widget: first device of each driver):
+## Source data — the master battery device only
 
-| value | capability |
+The derived meter devices are NOT required to be paired. The master device is
+the only poller and fans its data out anyway:
+
+| value | source |
 |---|---|
-| production | `production_current_capability` |
-| consumption | `consumption_current_capability` |
-| grid import / export | `grid_consumption_current_capability` / `grid_feed_in_current_capability` |
-| battery discharge / charge | `from_battery_capability` / `to_battery_capability` |
-| SoC | `measure_battery` |
-| autarky | existing autarky capability (`Autarkie`) |
+| production / consumption / grid import / grid export | app-level snapshot of the master's `sonnenBatterieUpdate` fan-out (`domain/BatteryFlowSnapshot.ts`, cached in `app.ts`; the fan-out fires on every poll **including the immediate read on device startup**) |
+| battery discharge / charge | master device state (`from_battery_capability` / `to_battery_capability`) |
+| SoC | master device state (`measure_battery`) |
+
+No direct battery API polling in the widget APIs — they only read the bus
+caches and the master device state.
 
 **Cascading allocation model** (user-approved) — new pure domain module
-`lib/EnergyFlow.ts` (+ `tests/EnergyFlow.test.ts`):
+`domain/EnergyFlow.ts` (+ `tests/EnergyFlow.test.ts`):
 
 - household is fed by **solar → battery → grid** (in that priority)
 - battery is charged by **solar first, then grid**
@@ -84,33 +93,35 @@ Additionally fix the refresh bug of the existing "Sonnen Batterie" stats widget.
 
 Shared stream engine (port from mockup v5/v6): global dot spacing + shared phase origin, all
 lanes start phase-aligned at the circle boundary, fade-in/out ramps (12 px) hidden under the
-circle fills, `setInterval`-free rAF loop, dot pool per lane ≥ stream slots.
+circle fills, rAF loop, dot pool per lane ≥ stream slots.
 
 - **Style "speed" (v6, absolute)**: `v = 10 + 95·min(1, power/reference)` px/s;
-  reference = inverter max (battery/grid edges) / PV peak (solar edges).
+  reference = the single inverter max (see §3).
 - **Style "size" (v5)**: equal speed 42 px/s; dot radius `1.6 + 3.4·√share` (share vs strongest
   active flow, area ≈ share).
-- Global **speed multiplier** setting (0.3–2.5×, default 1).
+- Global **speed multiplier** setting: dropdown **0.5× / 1× / 1.5× / 2×**, default 1×.
 - Refresh: `setInterval` every 30 s via `Homey.api` (30 s also used by stats widget).
 
 ## 5. Deliverables
 
 | file | content |
 |---|---|
-| `widgets/sonnen-energiefluss/widget.compose.json` | name ("Sonnen Energiefluss"/"Sonnen Energy Flow"/…), height **"84%"** (aspect-ratio: mockup canvas 420×352 — proportions hold on phone/tablet/orientation changes; icons must be embedded inside the SVG as inline `<mask>`/`<symbol>`+`<use>`, not as a pixel-positioned HTML overlay), settings all dropdowns (style, threshold 5/10/20/35/50 W default 10, speed multiplier 0.5×/1×/1.5×/2×), api `GET /energiefluss-widget-data` |
-| `widgets/sonnen-energiefluss/api.ts` | returns raw currents, SoC, autarky, inverter max, PV peak (from device states/cached limits) |
-| `widgets/sonnen-energiefluss/public/index.html` | SVG renderer, ports mockup v5/v6 logic verbatim (geometry table §2, stream engine §4, auto-fit, i18n) |
+| `widgets/sonnen-energiefluss/widget.compose.json` | name ("Sonnen Energiefluss"/"Sonnen Energy Flow"/…), height **"86%"** (aspect-ratio: final canvas 420×360 — proportions hold on phone/tablet/orientation changes), settings all dropdowns (style, threshold 5/10/20/35/50 W default 10, speed multiplier 0.5×/1×/1.5×/2×), api `GET /energiefluss-widget-data` |
+| `widgets/sonnen-energiefluss/api.ts` | returns node values (incl. nullable grid export), allocated per-edge flows, inverter-max reference (from the app-level `sonnenLimitsUpdate` bus cache, fallback 4600 W) |
+| `widgets/sonnen-energiefluss/public/index.html` | SVG renderer, ports mockup v5/v6 logic (geometry table §2, stream engine §4, chord-based auto-fit, i18n); node icons as %-positioned CSS-mask overlays over the SVG |
 | `widgets/sonnen-energiefluss/public/*.svg` | the 4 node icons copied from existing widget assets |
-| `widgets/sonnen-energiefluss/preview-{light,dark}.png` | mockup screenshots |
-| `lib/EnergyFlow.ts` + `tests/EnergyFlow.test.ts` | allocation + speed mapping, jest cases: day surplus (3 flows), evening discharge, night import, TOU grid charge, discharge split (3 flows), full export, threshold edges, fallback limits, clamps |
-| `locales/{en,nl,de,da,sv}.json` | new keys: node labels, autarky line, widget name/description, settings labels — identical key sets in all 5 files |
+| `widgets/sonnen-energiefluss/preview-{light,dark}.png` | dedicated App Store previews per §1.10 (1024×1024 transparent, simplified shapes, no text) — generator: `docs/feature-plans/energy-flow-widget-mockups/generate-widget-previews.py` |
+| `domain/EnergyFlow.ts` + `tests/EnergyFlow.test.ts` | allocation + speed mapping, jest cases: day surplus (3 flows), evening discharge, night import, TOU grid charge, discharge split (3 flows), full export, threshold edges, export capping, conflict resolution, fallback limits, clamps |
+| `locales/{en,nl,de,da,sv}.json` | new keys: node labels, self-supply line, widget name/description, settings labels — identical key sets in all 5 files |
 | `widgets/sonnen-batterie/public/index.html` | **bugfix**: replace one-shot `setTimeout` with `setInterval` (30 s) so the stats widget refreshes continuously |
 
 ### Decisions locked in for the build phase
 
 - **Branch**: `feature/v3.1.0-energy-flow-widget`, forked from `main` @ 9bb205f (v3.0.0 merged)
-- **Devices**: first-device-per-driver convention (like the stats widget); limits read from the
-  master battery device's cached site limits
+- **Devices**: ~~first-device-per-driver convention~~ — **superseded during the build**: both
+  widgets now read exclusively from the master battery device (device state + the app-level
+  `sonnenBatterieUpdate` snapshot cache, see §3); the meter devices are no longer required
+- **Limits**: read from the master battery device's cached site limits
 - **Settings**: all dropdowns (style / threshold / speed multiplier)
 - **Version & changelog**: bump `.homeycompose/app.json` to 3.1.0 + 5-language changelog entry as
   the last commit before merge (drafted then, not at branch start)
@@ -128,7 +139,10 @@ circle fills, `setInterval`-free rAF loop, dot pool per lane ≥ stream slots.
 | household | Verbrauch | Consumption | Verbruik | Forbrug | Förbrukning |
 | battery | Batterie | Battery | Batterij | Batteri | Batteri |
 | grid | Netz | Grid | Net | Net | Nät |
-| autarky | Eigenstrom | Self-supply | Eigen stroom | Selvforsyning | Egenförsörjning |
+| self_supply | Eigenstrom | Self-supply | Eigen stroom | Egenstrøm | Egen el |
+
+(The de term "Eigenstrom" matches the other sonnen app's live self-supply display; the
+**daily** Autarkie is a different concept and stays out of the widget.)
 
 No charging-state words needed (SoC % only).
 
@@ -150,7 +164,7 @@ No charging-state words needed (SoC % only).
 ## 8. Implementation order
 
 1. Copy this plan into `docs/feature-plans/energy-flow-widget.md` (first commit on the branch)
-2. `lib/EnergyFlow.ts` + tests (allocation, speed/size mapping, fallback)
+2. `domain/EnergyFlow.ts` + tests (allocation, speed/size mapping, fallback)
 3. Widget API (`api.ts`) reading device states + cached limits
 4. Widget frontend: port mockup v5/v6 renderer as pure SVG (icons inline), wire settings
    (`Homey.getSettings()`) + 30 s interval + i18n via `Homey.__`/`data-i18n`

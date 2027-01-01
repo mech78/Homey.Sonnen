@@ -138,6 +138,6 @@
     "label_house": "Förbrukning",
     "label_battery": "Batteri",
     "label_grid": "Nät",
-    "autarky": "Egenförsörjning"
+    "self_supply": "Egen el"
   }
 }

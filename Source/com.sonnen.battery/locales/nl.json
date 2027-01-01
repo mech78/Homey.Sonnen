@@ -138,6 +138,6 @@
     "label_house": "Verbruik",
     "label_battery": "Batterij",
     "label_grid": "Net",
-    "autarky": "Eigen stroom"
+    "self_supply": "Eigen stroom"
   }
 }
