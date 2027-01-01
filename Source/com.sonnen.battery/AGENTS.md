@@ -206,6 +206,14 @@ insights label) that surfaces an existing concept:
   Such deviations are fine, but they should be a deliberate choice per language, not
   accidental drift. Watch for small divergences (capitalization, hyphenation, one-word vs
   two-word forms) — those are drift, not adaptation, and should be fixed on either side.
+- **For capability values (enum states), check the SDK first** — Homey already ships
+  official localized titles for every system capability in
+  `node_modules/homey-lib/assets/capability/capabilities/<id>.json` (`values[].title`,
+  plus `title` for the capability itself). Copy those strings verbatim before writing
+  your own — our own variants (de "Lädt" instead of the SDK's "Wird geladen") once caused
+  device-tile and widget wording to diverge. Deviating is then only acceptable when the
+  SDK has no entry for an app language, or when a concrete sizing need overrules it as
+  above.
 
 ### State Management
 Device state is managed through the `SonnenState` class and persisted using Homey settings:
