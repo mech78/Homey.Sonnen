@@ -17,19 +17,22 @@ Additionally fix the refresh bug of the existing "Sonnen Batterie" stats widget.
 ## 2. Visual design (validated in mockups)
 
 **Layout — central bus cross, 180°-rotation-symmetric** (final geometry, validated in the v7
-readability study, viewBox 420×360):
+readability study, viewBox 420×340):
 
 | node | position | icon (existing app SVG, CSS mask) | ring/label color |
 |---|---|---|---|
-| Solar | top (210,52) | `solar-battery-4-svgrepo-com.svg` | bright yellow `#e5c100` (dark: `#f6d34a`) — deliberately yellower than the other app's orange |
-| Household | left (52,170) | `electricity-home-svgrepo-com.svg` | blue |
-| Battery | right (368,170) | `battery.svg` | green |
-| Grid | bottom (210,288) | `electric-tower-power-line-svgrepo-com.svg` | grey-blue |
+| Solar | top (210,60) | `solar-battery-4-svgrepo-com.svg` | bright yellow `#e5c100` (dark: `#f6d34a`) — deliberately yellower than the other app's orange |
+| Household | left (60,170) | `electricity-home-svgrepo-com.svg` | blue |
+| Battery | right (360,170) | `battery.svg` | green |
+| Grid | bottom (210,280) | `electric-tower-power-line-svgrepo-com.svg` | grey-blue |
 
-- Node circles r=**48** (v7 readability study), **opaque fill** (widget background) painted
-  **above** the dot layer; icon, bold value and small label sit **inside** the circle
-  (value baseline +7 at 14 px bold, label +23 at 13 px regular); viewBox 420×360, widget
-  height "86%".
+- Node circles r=**57** (v7 readability study, final K preset), **opaque fill** (widget
+  background) painted **above** the dot layer; icon, bold value and small label sit **inside**
+  the circle: icon center at **node −31** (overlay top = node −41), value baseline **−2**
+  (16 px bold), label **+16** (15 px regular); canvas margins 1.75 units; viewBox 420×340,
+  widget height "81%". The battery node's label reads "**n % Battery**" (localized), the
+  household node's self-supply share renders as a caption **below the household ring**
+  (left-aligned to the card edge, x=8, y=244) with a ~5.75-unit gap.
 - **Exactly 3 lanes per device**, even 12 px spacing — modeled as **6 edges**:
   - middle lanes are **straight through-lines**: solar↔grid (vertical x=210),
     battery↔household (horizontal y=170)
@@ -42,11 +45,12 @@ readability study, viewBox 420×360):
 - Connectors are **clipped to an inner radius (24 px)** so they run under the circles; combined
   with the opaque circle fill this makes dots genuinely **emerge from / be swallowed by** the
   node circles (never floating over the ring). Verified in mockups.
-- Node texts: value (W/kW, locale-formatted) + short label; battery shows only **SoC %**
-  (direction of dots conveys charging/discharging — user decision, no "Lädt/Entlädt" text).
-- Self-supply line at bottom center: "**- % / X % <term>**" — the **live** share of the current
-  household consumption supplied by solar and battery, computed from the flow allocation
-  (`EnergyFlow.selfSupplyShare`); renders "- %" when there is no measurable consumption.
+- Node texts: value (W/kW, locale-formatted) + short label; battery label reads
+  "**n % Battery**" (localized SoC + label).
+- Self-supply caption under the household ring: "**- % / X % <term>**" — the **live** share of
+  the current household consumption supplied by solar and battery, computed from the flow
+  allocation (`EnergyFlow.selfSupplyShare`); renders "- %" when there is no measurable
+  consumption.
   The daily **Autarkie** deliberately stays out of the widget (a cumulate does not belong in
   a live view) and remains on the household device (`autarky_capability`) and Insights.
 - Adaptive font shrink (auto-fit to usable chord width) guards long localized strings;
@@ -106,7 +110,7 @@ circle fills, rAF loop, dot pool per lane ≥ stream slots.
 
 | file | content |
 |---|---|
-| `widgets/sonnen-energiefluss/widget.compose.json` | name ("Sonnen Energiefluss"/"Sonnen Energy Flow"/…), height **"86%"** (aspect-ratio: final canvas 420×360 — proportions hold on phone/tablet/orientation changes), settings all dropdowns (style, threshold 5/10/20/35/50 W default 10, speed multiplier 0.5×/1×/1.5×/2×), api `GET /energiefluss-widget-data` |
+| `widgets/sonnen-energiefluss/widget.compose.json` | name ("Sonnen Energiefluss"/"Sonnen Energy Flow"/…), height **"81%"** (aspect-ratio: final canvas 420×340 — proportions hold on phone/tablet/orientation changes), settings all dropdowns (style, threshold 5/10/20/35/50 W default 10, speed multiplier 0.5×/1×/1.5×/2×), api `GET /energiefluss-widget-data` |
 | `widgets/sonnen-energiefluss/api.ts` | returns node values (incl. nullable grid export), allocated per-edge flows, inverter-max reference (from the app-level `sonnenLimitsUpdate` bus cache, fallback 4600 W) |
 | `widgets/sonnen-energiefluss/public/index.html` | SVG renderer, ports mockup v5/v6 logic (geometry table §2, stream engine §4, chord-based auto-fit, i18n); node icons as %-positioned CSS-mask overlays over the SVG |
 | `widgets/sonnen-energiefluss/public/*.svg` | the 4 node icons copied from existing widget assets |
