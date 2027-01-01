@@ -75,8 +75,9 @@ Additionally fix the refresh bug of the existing "Sonnen Batterie" stats widget.
 - inverter max power from `GET /api/v2/site/limits` (`IC_InverterMaxPower_w`) — prefer the
   master battery device's **already cached site limits** (EMS/`sonnenLimitsUpdate` pattern) so
   the widget API does no network I/O of its own
-- solar edges scale against the **configured PV peak** from `/api/v2/configurations` (fallback:
-  inverter max)
+- **No configured PV peak exists in the API** (verified live 2027-01-01: `/api/v2/configurations`
+  exposes no PV-related key, `/api/v2/inverter` only returns live measurements) — **all edges
+  (solar, battery, grid) scale against the inverter max**, one single reference
 - **hardcoded fallback 4600 W** when limits are unavailable (user-approved) — widget still works
 
 ## 4. Animation (widget setting "style")

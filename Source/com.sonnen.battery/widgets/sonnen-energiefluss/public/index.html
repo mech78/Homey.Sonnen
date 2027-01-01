@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Sonnen Energiefluss</title>
+  <style>
+    /*
+     * Animated energy-flow visualization (port of the validated mockups
+     * docs/feature-plans/energy-flow-widget-mockups/{v5,v6}).
+     *
+     * Theme: all colors except the flow palette come from Homey's widget
+     * variables (auto light/dark). The flow palette is fixed and readable on
+     * both the light and the dark widget background.
+     */
+    :root {
+      --flow-solar: #e5c100;
+      --flow-battery: #57a639;
+      --flow-house: #2b7de9;
+      --flow-grid: #7d8aa0;
+    }
+
+    body.homey-dark-mode {
+      --flow-solar: #f6d34a;
+    }
+
+    body {
+      margin: 0;
+      overflow: hidden;
+    }
+
+    .flow-wrap {
+      position: relative;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      font-family: inherit;
+    }
+
+    /* Node icons: the app's own SVGs, masked, centered on the node circles. */
+    .flow-icon {
+      position: absolute;
+      width: 4.7619%;  /* 20 / 420 viewBox units */
+      aspect-ratio: 1;
+      background-color: currentColor;
+      -webkit-mask: var(--mask) center / contain no-repeat;
+      mask: var(--mask) center / contain no-repeat;
+    }
+
+    .flow-icon-solar {
+      --mask: url('solar-battery-4-svgrepo-com.svg');
+      color: var(--flow-solar);
+      left: 47.619%;   /* (210 - 10) / 420 */
+      top: 6.25%;      /* (32 - 10) / 352 */
+    }
+
+    .flow-icon-house {
+      --mask: url('electricity-home-svgrepo-com.svg');
+      color: var(--flow-house);
+      left: 10%;       /* (52 - 10) / 420 */
+      top: 39.773%;    /* (150 - 10) / 352 */
+    }
+
+    .flow-icon-battery {
+      --mask: url('battery.svg');
+      color: var(--flow-battery);
+      left: 85.238%;   /* (378 - 10) / 420 */
+      top: 39.773%;    /* (150 - 10) / 352 */
+    }
+
+    .flow-icon-grid {
+      --mask: url('electric-tower-power-line-svgrepo-com.svg');
+      color: var(--flow-grid);
+      left: 47.619%;   /* (210 - 10) / 420 */
+      top: 73.295%;    /* (268 - 10) / 352 */
+    }
+
+    .lane-idle {
+      fill: none;
+      stroke: var(--homey-line-color-light);
+      stroke-width: 2.5;
+      stroke-linecap: round;
+    }
+
+    .flow-line {
+      fill: none;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      opacity: 0;
+      transition: opacity .8s;
+    }
+
+    .dot {
+      opacity: 0;
+      transition: opacity .6s;
+    }
+
+    .node-val {
+      font: 700 13px sans-serif;
+      fill: var(--homey-text-color);
+    }
+
+    .node-sub {
+      font: 400 9.5px sans-serif;
+      fill: var(--homey-text-color-light);
+    }
+
+    .autarky {
+      font: 600 12.5px sans-serif;
+      fill: var(--homey-text-color);
+    }
+  </style>
+</head>
+
+<body class="homey-widget-small">
+  <div class="flow-wrap">
+    <svg id="stage" viewBox="0 0 420 352" xmlns="http://www.w3.org/2000/svg">
+      <g id="base"></g>    <!-- grey idle skeleton: all 6 lanes -->
+      <g id="flows"></g>   <!-- colored active flows -->
+      <g id="dots"></g>    <!-- moving dots -->
+      <g id="rings">
+        <circle cx="210" cy="52" r="40" fill="var(--homey-background-color)" stroke="var(--flow-solar)" stroke-width="2.5"></circle>
+        <circle cx="52" cy="170" r="40" fill="var(--homey-background-color)" stroke="var(--flow-house)" stroke-width="2.5"></circle>
+        <circle cx="368" cy="170" r="40" fill="var(--homey-background-color)" stroke="var(--flow-battery)" stroke-width="2.5"></circle>
+        <circle cx="210" cy="288" r="40" fill="var(--homey-background-color)" stroke="var(--flow-grid)" stroke-width="2.5"></circle>
+      </g>
+      <g id="texts"></g>
+      <text class="autarky" id="autarkyText" x="210" y="344" text-anchor="middle">— %</text>
+    </svg>
+
+    <div class="flow-icon flow-icon-solar"></div>
+    <div class="flow-icon flow-icon-house"></div>
+    <div class="flow-icon flow-icon-battery"></div>
+    <div class="flow-icon flow-icon-grid"></div>
+  </div>
+
+  <script type="text/javascript">
+    (function () {
+      'use strict';
+
+      // ------------------------------------------------------------ geometry
+      // 6 edges = exactly 3 lanes per device, even 12 px spacing everywhere.
+      // The two MIDDLE lanes are straight through-lines (solar<->grid vertical
+      // x=210, battery<->house horizontal y=170); solar->battery and
+      // battery<->grid are routed on the RIGHT outer lanes, mirrored on the
+      // left by solar->house and grid->house. Both ends approach a node along
+      // its axis so the clipped start/end sit exactly on the circle boundary.
+      var R = 40;                  // node circle radius
+      var R_IN = 24;               // connectors are clipped to this inner radius (hidden under the circle fill)
+      var NODES = {
+        solar: { x: 210, y: 52 },
+        house: { x: 52, y: 170 },
+        battery: { x: 368, y: 170 },
+        grid: { x: 210, y: 288 },
+      };
+
+      // edge pts are center-to-center polylines through the lane system
+      var EDGES = {
+        'solar-house': { pts: [[210, 52], [198, 60], [198, 158], [52, 158], [52, 170]], a: 'solar', b: 'house', color: 'solar' },
+        'solar-battery': { pts: [[210, 52], [222, 60], [222, 158], [368, 158], [368, 170]], a: 'solar', b: 'battery', color: 'solar' },
+        'solar-grid': { pts: [[210, 52], [210, 288]], a: 'solar', b: 'grid', color: 'solar' },
+        'battery-house': { pts: [[368, 170], [52, 170]], a: 'battery', b: 'house', color: 'battery' },
+        // bidirectional lane: battery->grid runs a->b, grid->battery runs b->a
+        'battery-grid': { pts: [[368, 170], [330, 182], [222, 182], [222, 288]], a: 'battery', b: 'grid', color: 'battery' },
+        'grid-house': { pts: [[210, 288], [198, 280], [198, 182], [90, 182]], a: 'grid', b: 'house', color: 'grid' },
+      };
+      var COLOR_VARS = {
+        solar: 'var(--flow-solar)',
+        battery: 'var(--flow-battery)',
+        grid: 'var(--flow-grid)',
+        house: 'var(--flow-house)',
+      };
+
+      function dist(pt, node) { return Math.hypot(pt[0] - node.x, pt[1] - node.y); }
+      function nearestNodeKey(pt) {
+        return Object.keys(NODES).reduce(function (a, k) {
+          return dist(pt, NODES[a]) < dist(pt, NODES[k]) ? a : k;
+        });
+      }
+
+      // clip a center-to-center polyline so it starts/ends exactly on the
+      // inner circle radius (the stretch inside is hidden under the fill)
+      function clipped(pts, srcKey, snkKey) {
+        var s = NODES[srcKey], k = NODES[snkKey];
+        function cross(a, b, c, r) {
+          var dx = b[0] - a[0], dy = b[1] - a[1];
+          var fx = a[0] - c.x, fy = a[1] - c.y;
+          var A = dx * dx + dy * dy, B = 2 * (fx * dx + fy * dy), C = fx * fx + fy * fy - r * r;
+          if (A === 0) return null;
+          var disc = B * B - 4 * A * C;
+          if (disc < 0) return null;
+          var t = (-B + Math.sqrt(disc)) / (2 * A);
+          return (t >= 0 && t <= 1) ? t : null;
+        }
+        var start = pts[0], end = pts[pts.length - 1];
+        for (var i = 0; i < pts.length - 1; i++) {
+          var t = cross(pts[i], pts[i + 1], s, R_IN);
+          if (t !== null) {
+            start = [pts[i][0] + t * (pts[i + 1][0] - pts[i][0]), pts[i][1] + t * (pts[i + 1][1] - pts[i][1])];
+            pts = pts.slice(i + 1); pts.unshift(start);
+            break;
+          }
+        }
+        for (var j = pts.length - 1; j > 0; j--) {
+          var t2 = cross(pts[j], pts[j - 1], k, R_IN);
+          if (t2 !== null) {
+            end = [pts[j][0] + t2 * (pts[j - 1][0] - pts[j][0]), pts[j][1] + t2 * (pts[j - 1][1] - pts[j][1])];
+            pts = pts.slice(0, j); pts.push(end);
+            break;
+          }
+        }
+        return 'M ' + pts.map(function (p) { return p[0] + ' ' + p[1]; }).join(' L ');
+      }
+
+      // ------------------------------------------------------- dot streams
+      // Global spacing + shared phase origin => all streams start at the
+      // circle boundary in sync; fade-in/out ramps at the lane ends are hidden
+      // under the circle fills, so dots emerge from / are swallowed by nodes.
+      var S_GLOBAL = 26;                 // px between dots (global => phase-locked)
+      var N_SLOTS = 11;                  // stream slots per lane (dot pool must match)
+      var CYCLE = S_GLOBAL * N_SLOTS;    // wrap length (> longest lane)
+      var FADE = 12;                     // px fade-in/out ramp at lane ends
+
+      // -------------------------------------------------------------- state
+      var Homey = null;
+      var data = null;          // latest widget api payload
+      var activeEdges = {};     // render edge id -> { w, dir }
+      var thresholdW = 10;
+      var speedFactor = 1;
+      var flowStyle = 'speed';
+      var elapsed = 0, last = performance.now();
+      var edgePathEls = {}, edgeDots = {};
+
+      // api flow key -> [render edge id, direction] (grid->battery re-uses the
+      // bidirectional battery<->grid lane in reverse)
+      var FLOW_EDGE = {
+        'solar-house': ['solar-house', 1],
+        'solar-battery': ['solar-battery', 1],
+        'solar-grid': ['solar-grid', 1],
+        'battery-house': ['battery-house', 1],
+        'battery-grid': ['battery-grid', 1],
+        'grid-battery': ['battery-grid', -1],
+        'grid-house': ['grid-house', 1],
+      };
+
+      // Pure flow/animation helpers, mirroring domain/EnergyFlow.ts.
+      var EnergyFlow = {
+        isActive: function (flowW, threshold) {
+          var flow = typeof flowW === 'number' && Number.isFinite(flowW) && flowW > 0 ? flowW : 0;
+          var limit = typeof threshold === 'number' && Number.isFinite(threshold) ? Math.max(0, threshold) : 0;
+          return flow > limit;
+        },
+        dotSpeed: function (flowW, referenceW) {
+          var reference = typeof referenceW === 'number' && Number.isFinite(referenceW) && referenceW > 0 ? referenceW : 0;
+          var share = reference > 0 ? Math.min(1, Math.max(0, flowW / reference)) : 0;
+          return 10 + 95 * share;
+        },
+        dotRadius: function (flowW, strongestFlowW) {
+          var strongest = typeof strongestFlowW === 'number' && Number.isFinite(strongestFlowW) && strongestFlowW > 0 ? strongestFlowW : 0;
+          var share = strongest > 0 ? Math.min(1, Math.max(0, flowW / strongest)) : 0;
+          return 1.6 + 3.4 * Math.sqrt(share);
+        },
+      };
+
+      // ------------------------------------------------------------ svg setup
+      var SVGNS = 'http://www.w3.org/2000/svg';
+      function el(name, attrs, parent) {
+        var node = document.createElementNS(SVGNS, name);
+        for (var key in attrs) node.setAttribute(key, attrs[key]);
+        if (parent) parent.appendChild(node);
+        return node;
+      }
+
+      function buildSvg() {
+        var base = document.getElementById('base');
+        Object.keys(EDGES).forEach(function (id) {
+          var e = EDGES[id];
+          el('path', {
+            d: clipped(e.pts, e.a, e.b),
+            'class': 'lane-idle',
+          }, base);
+
+          var path = el('path', {
+            d: clipped(e.pts, e.a, e.b),
+            'class': 'flow-line',
+          }, document.getElementById('flows'));
+          edgePathEls[id] = path;
+
+          edgeDots[id] = [];
+          var dots = document.getElementById('dots');
+          for (var i = 0; i < N_SLOTS; i++) {
+            edgeDots[id].push(el('circle', { r: 2.5, 'class': 'dot' }, dots));
+          }
+        });
+      }
+
+      // ------------------------------------------------------------ texts
+      var MAXW = { val: 68, sub: 56 };   // usable width inside a circle (viewBox units)
+      function fitText(elText, basePx, maxW) {
+        elText.style.fontSize = basePx + 'px';
+        var w = elText.getComputedTextLength();
+        if (w > maxW) elText.style.fontSize = Math.max(6.5, basePx * maxW / w) + 'px';
+      }
+
+      function setNodeText(key, val, sub) {
+        var n = NODES[key];
+        var t = document.getElementById('txt-' + key);
+        if (!t) {
+          t = el('text', { 'text-anchor': 'middle', id: 'txt-' + key }, document.getElementById('texts'));
+          t._v = el('tspan', { 'class': 'node-val', x: n.x }, t);
+          t._s = el('tspan', { 'class': 'node-sub', x: n.x }, t);
+        }
+        t._v.setAttribute('y', n.y + 11);
+        t._v.textContent = val;
+        t._s.setAttribute('y', n.y + 26);
+        t._s.textContent = sub;
+        fitText(t._v, 13, MAXW.val);
+        fitText(t._s, 9.5, MAXW.sub);
+      }
+
+      function fmtW(watts) {
+        if (watts === null || watts === undefined) return '–';
+        if (watts >= 1000) return (watts / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 }) + ' kW';
+        return Math.round(watts).toLocaleString(undefined, { maximumFractionDigits: 0 }) + ' W';
+      }
+
+      // ------------------------------------------------------------ render
+      function render() {
+        if (!data) return;
+        var nodes = data.nodes || {};
+        var flows = data.flows || {};
+
+        activeEdges = {};
+        Object.keys(FLOW_EDGE).forEach(function (flowKey) {
+          var mapping = FLOW_EDGE[flowKey];
+          var w = flows[flowKey] || 0;
+          if (EnergyFlow.isActive(w, thresholdW)) {
+            activeEdges[mapping[0]] = { w: w, dir: mapping[1] };
+          }
+        });
+
+        Object.keys(EDGES).forEach(function (id) {
+          var active = activeEdges[id];
+          var pathEl = edgePathEls[id];
+          pathEl.style.opacity = active ? 1 : 0;
+          if (active) {
+            // a reversed edge carries grid energy even though the lane's
+            // canonical source is the battery
+            pathEl.setAttribute('stroke', COLOR_VARS[active.dir === -1 ? 'grid' : EDGES[id].color]);
+          }
+          edgeDots[id].forEach(function (d) {
+            d.style.opacity = active ? 1 : 0;
+            d.setAttribute('fill', active ? COLOR_VARS[active.dir === -1 ? 'grid' : EDGES[id].color] : COLOR_VARS[EDGES[id].color]);
+            // reset the size-style radius so switching styles cannot leave
+            // oversized dots behind (a settings change may not reload the page)
+            d.setAttribute('r', 2.5);
+          });
+        });
+
+        var charge = nodes.batteryChargeW || 0;
+        var discharge = nodes.batteryDischargeW || 0;
+        var gridIn = nodes.gridImportW || 0;
+        var gridOut = nodes.gridExportW || 0;
+        var missing = function (v) { return v === null || v === undefined; };
+
+        setNodeText('solar', fmtW(nodes.productionW), Homey.__('energyflow.label_solar'));
+        setNodeText('house', fmtW(nodes.consumptionW), Homey.__('energyflow.label_house'));
+        setNodeText('battery', fmtW(charge || discharge || 0), missing(nodes.socPercent) ? Homey.__('energyflow.label_battery') : Math.round(nodes.socPercent) + ' %');
+        setNodeText('grid', fmtW(gridIn || gridOut || 0), Homey.__('energyflow.label_grid'));
+
+        document.getElementById('autarkyText').textContent = missing(nodes.autarkyPercent)
+          ? ''
+          : Math.round(nodes.autarkyPercent) + ' % ' + Homey.__('energyflow.autarky');
+      }
+
+      // ------------------------------------------------------------ animation
+      function tick(now) {
+        elapsed += (now - last) / 1000;
+        last = now;
+        var strongest = 0;
+        Object.keys(activeEdges).forEach(function (id) {
+          if (activeEdges[id].w > strongest) strongest = activeEdges[id].w;
+        });
+        Object.keys(activeEdges).forEach(function (id) {
+          var a = activeEdges[id];
+          var pl = edgePathEls[id], len = pl.getTotalLength();
+          var v;
+          if (flowStyle === 'size') {
+            v = 42 * speedFactor;
+          } else {
+            v = EnergyFlow.dotSpeed(a.w, data ? data.referenceW : 0) * speedFactor;
+          }
+          var base = elapsed * v;
+          edgeDots[id].forEach(function (d, j) {
+            var p = (base + j * S_GLOBAL) % CYCLE;
+            if (p <= len) {
+              if (flowStyle === 'size') {
+                d.setAttribute('r', EnergyFlow.dotRadius(a.w, strongest));
+              }
+              var pos = a.dir === -1 ? len - p : p;
+              var pt = pl.getPointAtLength(pos);
+              d.setAttribute('cx', pt.x);
+              d.setAttribute('cy', pt.y);
+              d.style.opacity = Math.min(1, p / FADE, (len - p) / FADE);
+            } else {
+              d.style.opacity = 0;
+            }
+          });
+        });
+        requestAnimationFrame(tick);
+      }
+
+      // ------------------------------------------------------------ data
+      function applyData() {
+        if (!Homey) return Promise.resolve();
+        return Homey.api('GET', '/energiefluss-widget-data').then(function (payload) {
+          data = payload;
+          render();
+        }).catch(function (error) {
+          console.error('Energiefluss widget: api error', error);
+        });
+      }
+
+      function applySettings() {
+        var settings = Homey.getSettings();
+        var style = settings.flowStyle === 'size' ? 'size' : 'speed';
+        flowStyle = style;
+        var threshold = parseFloat(settings.thresholdW);
+        thresholdW = Number.isFinite(threshold) ? threshold : 10;
+        var multiplier = parseFloat(settings.speedMultiplier);
+        speedFactor = Number.isFinite(multiplier) && multiplier > 0 ? multiplier : 1;
+      }
+
+      // ------------------------------------------------------------ boot
+      function onHomeyReady(homeyApi) {
+        Homey = homeyApi;
+        applySettings();
+        buildSvg();
+        requestAnimationFrame(tick);
+        // the first load ends the loading state so the widget never shows
+        // an empty frame before data arrived
+        applyData().then(function () {
+          Homey.ready();
+        });
+        window.setInterval(applyData, 30 * 1000);
+      }
+      window.onHomeyReady = onHomeyReady;
+    })();
+  </script>
+</body>
+
+</html>

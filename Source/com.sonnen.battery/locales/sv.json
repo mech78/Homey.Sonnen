@@ -132,5 +132,12 @@
       "timeOfUseChangeMismatchingOperatingModeChange": "Time-of-Use-schema kan inte tillämpas när driftsläget ändras bort från Time-of-Use.",
       "timeOfUseChangeMismatchingOperatingMode": "Time-of-Use-schema kan bara ställas in när driftsläget är Time-of-Use."
     }
+  },
+  "energyflow": {
+    "label_solar": "Produktion",
+    "label_house": "Förbrukning",
+    "label_battery": "Batteri",
+    "label_grid": "Nät",
+    "autarky": "Egenförsörjning"
   }
 }

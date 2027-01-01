@@ -164,8 +164,8 @@
       Homey.ready();
 
       this.applyData();
-      // Repeat every 30 sek.
-      setTimeout(() => { this.applyData(); }, 30 * 1000);
+      // Repeat every 30 seconds (a plain setTimeout would only fire once).
+      window.setInterval(() => { this.applyData(); }, 30 * 1000);
     }
 
     function applyData() {

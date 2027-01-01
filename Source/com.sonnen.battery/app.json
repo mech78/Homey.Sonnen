@@ -2058,6 +2058,198 @@
         }
       },
       "id": "sonnen-batterie"
+    },
+    "sonnen-energiefluss": {
+      "name": {
+        "en": "Sonnen Energy Flow",
+        "de": "Sonnen Energiefluss",
+        "da": "Sonnen Energiflow",
+        "nl": "Sonnen Energiestroom",
+        "sv": "Sonnen Energiflöde"
+      },
+      "height": "84%",
+      "settings": [
+        {
+          "id": "flowStyle",
+          "type": "dropdown",
+          "value": "speed",
+          "title": {
+            "en": "Animation Style",
+            "de": "Animationsstil",
+            "da": "Animationsstil",
+            "nl": "Animatiestijl",
+            "sv": "Animeringsstil"
+          },
+          "hint": {
+            "en": "How the moving dots visualize the current power flows.",
+            "de": "Wie die bewegten Punkte die aktuellen Leistungsflüsse darstellen.",
+            "da": "Hvordan de bevægelige punkter visualiserer de aktuelle effektstrømme.",
+            "nl": "Hoe de bewegende punten de huidige vermogensstromen weergeven.",
+            "sv": "Hur de rörliga punkterna visualiserar de aktuella effektflödena."
+          },
+          "values": [
+            {
+              "id": "speed",
+              "label": {
+                "en": "Speed by power",
+                "de": "Geschwindigkeit nach Leistung",
+                "da": "Hastighed efter effekt",
+                "nl": "Snelheid naar vermogen",
+                "sv": "Hastighet efter effekt"
+              }
+            },
+            {
+              "id": "size",
+              "label": {
+                "en": "Dot size by share",
+                "de": "Punktgröße nach Anteil",
+                "da": "Punktstørrelse efter andel",
+                "nl": "Puntgrootte naar aandeel",
+                "sv": "Punktstorlek efter andel"
+              }
+            }
+          ]
+        },
+        {
+          "id": "thresholdW",
+          "type": "dropdown",
+          "value": "10",
+          "title": {
+            "en": "Flow Threshold",
+            "de": "Flussschwellwert",
+            "da": "Flow-tærskel",
+            "nl": "Stroomdrempel",
+            "sv": "Flödeströskel"
+          },
+          "hint": {
+            "en": "Flows below this power (W) are not animated. Raise it if idle battery self-consumption causes permanent dots.",
+            "de": "Flüsse unterhalb dieser Leistung (W) werden nicht animiert. Erhöhe den Wert, wenn die Eigenverbrauchsleistung der Batterie im Leerlauf zu permanenten Punkten führt.",
+            "da": "Flows under denne effekt (W) animeres ikke. Forhøj den, hvis batteriets selvforbrug i tomgang giver permanente punkter.",
+            "nl": "Stromen onder dit vermogen (W) worden niet geanimeerd. Verhoog de waarde als het eigenverbruik van de batterij in rust permanente punten veroorzaakt.",
+            "sv": "Flöden under denna effekt (W) animeras inte. Öka värdet om batteriets självförbrukning i vila ger permanenta punkter."
+          },
+          "values": [
+            {
+              "id": "5",
+              "label": {
+                "en": "5 W",
+                "de": "5 W",
+                "da": "5 W",
+                "nl": "5 W",
+                "sv": "5 W"
+              }
+            },
+            {
+              "id": "10",
+              "label": {
+                "en": "10 W",
+                "de": "10 W",
+                "da": "10 W",
+                "nl": "10 W",
+                "sv": "10 W"
+              }
+            },
+            {
+              "id": "20",
+              "label": {
+                "en": "20 W",
+                "de": "20 W",
+                "da": "20 W",
+                "nl": "20 W",
+                "sv": "20 W"
+              }
+            },
+            {
+              "id": "35",
+              "label": {
+                "en": "35 W",
+                "de": "35 W",
+                "da": "35 W",
+                "nl": "35 W",
+                "sv": "35 W"
+              }
+            },
+            {
+              "id": "50",
+              "label": {
+                "en": "50 W",
+                "de": "50 W",
+                "da": "50 W",
+                "nl": "50 W",
+                "sv": "50 W"
+              }
+            }
+          ]
+        },
+        {
+          "id": "speedMultiplier",
+          "type": "dropdown",
+          "value": "1",
+          "title": {
+            "en": "Speed Factor",
+            "de": "Geschwindigkeitsfaktor",
+            "da": "Hastighedsfaktor",
+            "nl": "Snelheidsfactor",
+            "sv": "Hastighetsfaktor"
+          },
+          "hint": {
+            "en": "Scales all dot speeds (in the \"Dot size by share\" style it scales their speed, not their size).",
+            "de": "Skaliert alle Punktgeschwindigkeiten (beim Stil \"Punktgröße nach Anteil\" wird die Geschwindigkeit skaliert, nicht die Größe).",
+            "da": "Skalerer alle punkthastigheder (i stilen \"Punktstørrelse efter andel\" skaleres hastigheden, ikke størrelsen).",
+            "nl": "Schaalt alle puntsnelheden (bij de stijl \"Puntgrootte naar aandeel\" wordt de snelheid geschaald, niet de grootte).",
+            "sv": "Skalar alla punkthastigheter (i stilen \"Punktstorlek efter andel\" skaleras hastigheten, inte storleken)."
+          },
+          "values": [
+            {
+              "id": "0.5",
+              "label": {
+                "en": "0.5×",
+                "de": "0,5×",
+                "da": "0,5×",
+                "nl": "0,5×",
+                "sv": "0,5×"
+              }
+            },
+            {
+              "id": "1",
+              "label": {
+                "en": "1×",
+                "de": "1×",
+                "da": "1×",
+                "nl": "1×",
+                "sv": "1×"
+              }
+            },
+            {
+              "id": "1.5",
+              "label": {
+                "en": "1.5×",
+                "de": "1,5×",
+                "da": "1,5×",
+                "nl": "1,5×",
+                "sv": "1,5×"
+              }
+            },
+            {
+              "id": "2",
+              "label": {
+                "en": "2×",
+                "de": "2×",
+                "da": "2×",
+                "nl": "2×",
+                "sv": "2×"
+              }
+            }
+          ]
+        }
+      ],
+      "api": {
+        "getEnergieflussWidgetData": {
+          "method": "GET",
+          "path": "/energiefluss-widget-data"
+        }
+      },
+      "id": "sonnen-energiefluss"
     }
   },
   "capabilities": {

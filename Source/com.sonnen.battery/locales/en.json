@@ -132,5 +132,12 @@
       "timeOfUseChangeMismatchingOperatingModeChange": "Cannot apply Time-of-Use schedule when operating mode is being changed away from Time-of-Use.",
       "timeOfUseChangeMismatchingOperatingMode": "Time-of-Use schedule can only be set when operating mode is Time-of-Use."
     }
+  },
+  "energyflow": {
+    "label_solar": "Production",
+    "label_house": "Consumption",
+    "label_battery": "Battery",
+    "label_grid": "Grid",
+    "autarky": "Self-supply"
   }
 }

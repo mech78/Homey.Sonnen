@@ -1,18 +1,41 @@
 import Homey from 'homey';
 import { initialize } from './lib/LocalizationService';
+import { PowerLimits } from './domain/TargetPowerLimits';
 
 module.exports = class BatteryApp extends Homey.App {
+
+  /**
+   * Latest AC power limits fanned out by the master battery device on the
+   * `sonnenLimitsUpdate` bus event. Cached at app level so widgets can read
+   * the current limits without polling the battery themselves. `null` until
+   * the first poll cycle after app start — callers must fall back to their
+   * own safe default (see `EnergyFlow.speedReference`).
+   */
+  private flowLimits: PowerLimits | null = null;
 
   /**
    * onInit is called when the app is initialized.
    */
   async onInit() {
     this.log(`BatteryApp has been initialized. Running on Node.js ${process.version}`);
-    
+
     // Initialize the error handling service
     initialize(this);
-    
+
+    this.homey.on('sonnenLimitsUpdate', this.onLimitsUpdate);
     this.homey.on('unload', this.onUninitialize);
+  }
+
+  private onLimitsUpdate = (limits: PowerLimits): void => {
+    this.flowLimits = limits;
+  };
+
+  /**
+   * Returns the latest power limits received on the bus, or `null` when no
+   * poll cycle has delivered them yet.
+   */
+  public getFlowLimits(): PowerLimits | null {
+    return this.flowLimits;
   }
 
   /**
