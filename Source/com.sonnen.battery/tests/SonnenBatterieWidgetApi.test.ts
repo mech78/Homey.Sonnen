@@ -54,7 +54,7 @@ describe('Sonnen Batterie stats widget data API (master-only)', () => {
   test('values come from the master state and the snapshot, never from derived devices', async () => {
     const data: WidgetData = await getSonnenbatterieWidgetData({
       homey: homeyWith(
-        { measure_battery: 38, from_battery_capability: 1000 },
+        { measure_battery: 38, from_battery_capability: 1000, battery_charging_state: 'charging' },
         SNAPSHOT,
       ),
     });
@@ -63,6 +63,17 @@ describe('Sonnen Batterie stats widget data API (master-only)', () => {
     expect(data.from_grid).toBe(300);
     expect(data.battery).toBe(1000);
     expect(data.percentage).toBe(38);
+    expect(data.chargingState).toBe('charging');
+  });
+
+  test('invalid charging state values are dropped', async () => {
+    const data: WidgetData = await getSonnenbatterieWidgetData({
+      homey: homeyWith(
+        { measure_battery: 38, from_battery_capability: 1000, battery_charging_state: 'garbage' },
+        SNAPSHOT,
+      ),
+    });
+    expect(data.chargingState).toBeUndefined();
   });
 
   test('no master device: battery values absent, snapshot values still present (app-level cache)', async () => {

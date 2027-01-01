@@ -66,8 +66,10 @@
   "widget": {
     "production": "Productie",
     "consumption": "Verbruik",
-    "fromBattery": "Van de batterij",
-    "fromGrid": "Van het net"
+    "fromBattery": "Batterij",
+    "fromGrid": "Net",
+    "charging": "Laadt",
+    "discharging": "Ontlaadt"
   },
   "device": {
     "solarPanel": "zonnepaneel",

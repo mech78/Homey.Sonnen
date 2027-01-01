@@ -66,8 +66,10 @@
   "widget": {
     "production": "Produktion",
     "consumption": "Förbrukning",
-    "fromBattery": "Från batteriet",
-    "fromGrid": "Från nätet"
+    "fromBattery": "Batteri",
+    "fromGrid": "Nät",
+    "charging": "Laddar",
+    "discharging": "Urladdar"
   },
   "device": {
     "solarPanel": "solpanel",

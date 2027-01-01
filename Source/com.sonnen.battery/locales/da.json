@@ -66,8 +66,10 @@
   "widget": {
     "production": "Produktion",
     "consumption": "Forbrug",
-    "fromBattery": "Fra batteri",
-    "fromGrid": "Fra net"
+    "fromBattery": "Batteri",
+    "fromGrid": "Net",
+    "charging": "Lader",
+    "discharging": "Aflader"
   },
   "device": {
     "solarPanel": "solcellepanel",

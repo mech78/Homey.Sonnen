@@ -66,8 +66,10 @@
   "widget": {
     "production": "Production",
     "consumption": "Consumption",
-    "fromBattery": "From battery",
-    "fromGrid": "From grid"
+    "fromBattery": "Battery",
+    "fromGrid": "Grid",
+    "charging": "Charging",
+    "discharging": "Discharging"
   },
   "device": {
     "solarPanel": "solar panel",

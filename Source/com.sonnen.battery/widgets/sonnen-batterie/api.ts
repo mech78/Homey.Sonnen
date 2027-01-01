@@ -35,6 +35,8 @@ export interface WidgetData {
   battery?: number;
   /** State of charge in percent. */
   percentage?: number;
+  /** Battery charging state from the master device (Homey system capability). */
+  chargingState?: 'charging' | 'discharging' | 'idle';
 }
 
 const MASTER_DRIVER_ID = 'sonnenbatterie';
@@ -54,6 +56,10 @@ module.exports = {
       if (masterState) {
         data.percentage = stateNumber(masterState, 'measure_battery') ?? undefined;
         data.battery = stateNumber(masterState, 'from_battery_capability') ?? undefined;
+        const chargingState = masterState['battery_charging_state'];
+        if (chargingState === 'charging' || chargingState === 'discharging' || chargingState === 'idle') {
+          data.chargingState = chargingState;
+        }
       }
 
       const snapshot = homey.app?.getFlowSnapshot?.() ?? null;
