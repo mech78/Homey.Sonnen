@@ -56,20 +56,20 @@
       --mask: url('solar-battery-4-svgrepo-com.svg');
       color: var(--flow-solar);
       left: 47.619%;   /* (210 - 10) / 420 */
-      top: 6.471%;     /* (32 - 10) / 340 */
+      top: 7.941%;     /* (57 - 30) / 340 */
     }
 
     .flow-icon-house {
       --mask: url('electricity-home-svgrepo-com.svg');
       color: var(--flow-house);
-      left: 10%;       /* (52 - 10) / 420 */
+      left: 11.190%;   /* (57 - 10) / 420 */
       top: 41.176%;    /* (150 - 10) / 340 */
     }
 
     .flow-icon-battery {
       --mask: url('battery.svg');
       color: var(--flow-battery);
-      left: 85.238%;   /* (378 - 10) / 420 */
+      left: 84.048%;   /* (363 - 10) / 420 */
       top: 41.176%;    /* (150 - 10) / 340 */
     }
 
@@ -77,7 +77,7 @@
       --mask: url('electric-tower-power-line-svgrepo-com.svg');
       color: var(--flow-grid);
       left: 47.619%;   /* (210 - 10) / 420 */
-      top: 75.882%;    /* (268 - 10) / 340 */
+      top: 74.412%;    /* (283 - 30) / 340 */
     }
 
     .lane-idle {
@@ -124,13 +124,13 @@
       <g id="flows"></g>   <!-- colored active flows -->
       <g id="dots"></g>    <!-- moving dots -->
       <g id="rings">
-        <circle cx="210" cy="52" r="48" fill="var(--homey-background-color)" stroke="var(--flow-solar)" stroke-width="2.5"></circle>
-        <circle cx="52" cy="170" r="48" fill="var(--homey-background-color)" stroke="var(--flow-house)" stroke-width="2.5"></circle>
-        <circle cx="368" cy="170" r="48" fill="var(--homey-background-color)" stroke="var(--flow-battery)" stroke-width="2.5"></circle>
-        <circle cx="210" cy="288" r="48" fill="var(--homey-background-color)" stroke="var(--flow-grid)" stroke-width="2.5"></circle>
+        <circle cx="210" cy="57" r="53" fill="var(--homey-background-color)" stroke="var(--flow-solar)" stroke-width="2.5"></circle>
+        <circle cx="57" cy="170" r="53" fill="var(--homey-background-color)" stroke="var(--flow-house)" stroke-width="2.5"></circle>
+        <circle cx="363" cy="170" r="53" fill="var(--homey-background-color)" stroke="var(--flow-battery)" stroke-width="2.5"></circle>
+        <circle cx="210" cy="283" r="53" fill="var(--homey-background-color)" stroke="var(--flow-grid)" stroke-width="2.5"></circle>
       </g>
       <g id="texts"></g>
-      <text class="selfSupply" id="selfSupplyText" x="8" y="235" text-anchor="start">- %</text>
+      <text class="selfSupply" id="selfSupplyText" x="8" y="242" text-anchor="start">- %</text>
     </svg>
 
     <div class="flow-icon flow-icon-solar"></div>
@@ -152,21 +152,21 @@
       // its axis so the clipped start/end sit exactly on the circle boundary.
       var R_IN = 24;               // connectors are clipped to this inner radius (hidden under the circle fill)
       var NODES = {
-        solar: { x: 210, y: 52 },
-        house: { x: 52, y: 170 },
-        battery: { x: 368, y: 170 },
-        grid: { x: 210, y: 288 },
+        solar: { x: 210, y: 57 },
+        house: { x: 57, y: 170 },
+        battery: { x: 363, y: 170 },
+        grid: { x: 210, y: 283 },
       };
 
       // edge pts are center-to-center polylines through the lane system
       var EDGES = {
-        'solar-house': { pts: [[210, 52], [198, 60], [198, 158], [52, 158], [52, 170]], a: 'solar', b: 'house', color: 'solar' },
-        'solar-battery': { pts: [[210, 52], [222, 60], [222, 158], [368, 158], [368, 170]], a: 'solar', b: 'battery', color: 'solar' },
-        'solar-grid': { pts: [[210, 52], [210, 288]], a: 'solar', b: 'grid', color: 'solar' },
-        'battery-house': { pts: [[368, 170], [52, 170]], a: 'battery', b: 'house', color: 'battery' },
+        'solar-house': { pts: [[210, 57], [198, 60], [198, 158], [57, 158], [57, 170]], a: 'solar', b: 'house', color: 'solar' },
+        'solar-battery': { pts: [[210, 57], [222, 60], [222, 158], [363, 158], [363, 170]], a: 'solar', b: 'battery', color: 'solar' },
+        'solar-grid': { pts: [[210, 57], [210, 283]], a: 'solar', b: 'grid', color: 'solar' },
+        'battery-house': { pts: [[363, 170], [57, 170]], a: 'battery', b: 'house', color: 'battery' },
         // bidirectional lane: battery->grid runs a->b, grid->battery runs b->a
-        'battery-grid': { pts: [[368, 170], [330, 182], [222, 182], [222, 288]], a: 'battery', b: 'grid', color: 'battery' },
-        'grid-house': { pts: [[210, 288], [198, 280], [198, 182], [90, 182]], a: 'grid', b: 'house', color: 'grid' },
+        'battery-grid': { pts: [[363, 170], [330, 182], [222, 182], [222, 283]], a: 'battery', b: 'grid', color: 'battery' },
+        'grid-house': { pts: [[210, 283], [198, 280], [198, 182], [90, 182]], a: 'grid', b: 'house', color: 'grid' },
       };
       var COLOR_VARS = {
         solar: 'var(--flow-solar)',
@@ -294,7 +294,7 @@
       // ------------------------------------------------------------ texts
       // usable width = chord of the circle at the glyph box's lowest row,
       // recomputed from the actual geometry (v7 readability study)
-      var RING_R = 48;             // node circle radius
+      var RING_R = 53;             // node circle radius
       var VAL_OFF = 7;             // value baseline offset below the circle center
       var SUB_OFF = 23;            // sub-label baseline offset below the circle center
       function maxWFor(offset, size) {
@@ -372,7 +372,7 @@
         setNodeText('solar', fmtW(nodes.productionW), Homey.__('energyflow.label_solar'));
         setNodeText('house', fmtW(nodes.consumptionW), Homey.__('energyflow.label_house'));
         const batteryUnknown = missing(nodes.batteryChargeW) && missing(nodes.batteryDischargeW);
-        setNodeText('battery', batteryUnknown ? fmtW(null) : fmtW(charge || discharge || 0), missing(nodes.socPercent) ? Homey.__('energyflow.label_battery') : Math.round(nodes.socPercent) + ' %');
+        setNodeText('battery', batteryUnknown ? fmtW(null) : fmtW(charge || discharge || 0), missing(nodes.socPercent) ? Homey.__('energyflow.label_battery') : Math.round(nodes.socPercent) + ' % ' + Homey.__('energyflow.label_battery'));
         const gridUnknown = missing(nodes.gridImportW) && missing(nodes.gridExportW);
         setNodeText('grid', gridUnknown ? fmtW(null) : fmtW(gridIn || gridOut || 0), Homey.__('energyflow.label_grid'));
 
