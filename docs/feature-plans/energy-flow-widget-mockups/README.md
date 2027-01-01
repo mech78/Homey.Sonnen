@@ -11,7 +11,7 @@ These files are **documentation only** and are deliberately kept outside
 |---|---|
 | `v6-absolute-speed.html` | **Speed by power** — dot speed scales with `power / inverter max` (absolute, reference power slider incl. 4,6/8/10 kW presets) |
 | `v5-dot-size.html` | **Dot size by share** — all dots move equally fast, dot radius scales with the flow's share of the strongest active flow |
-| `v7-size-readability.html` | **Readability study** (widget-independent, its own style button only affects the study) — led to the final node geometry: circles r=48, value 14 px bold at +7, sub-label 13 px at +23, dynamic chord-based auto-fit, viewBox 420×360, autarky line 13 px (shared sub-label size) at y=354 |
+| `v7-size-readability.html` | **Readability study** (widget-independent, its own style button only affects the study) — led to the final node geometry: circles r=57, value 16 px bold at −2, sub-label 15 px at +16, icon center node−31, dynamic chord-based auto-fit, viewBox 420×340, live self-supply caption under the household ring (13→15 px, shared sub-label size), battery label "n % Battery" |
 
 Both share the same validated layout and rendering details:
 
