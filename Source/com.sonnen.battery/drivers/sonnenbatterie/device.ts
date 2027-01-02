@@ -7,7 +7,7 @@ import { LocalizedError } from '../../domain/LocalizedError';
 import { throwLocalizedError, resolveOperatingMode, resolveCircleColor } from '../../lib/LocalizationService';
 import { KNOWN_OPERATING_MODES, resolveOperatingModeSyncAction, shouldWriteOperatingModeToBattery } from '../../domain/OperatingModes';
 import { StateAggregator } from '../../domain/StateAggregator';
-import { BatteryChargingStateClassifier } from '../../lib/BatteryChargingState';
+import { BatteryChargingStateClassifier } from '../../domain/BatteryChargingState';
 import { isValidBackupBuffer, parseBackupBuffer, shouldWriteBackupBufferToBattery } from '../../domain/BackupBuffer';
 import { PowerLimits, SiteLimitsResponse, TargetPowerLimits } from '../../domain/TargetPowerLimits';
 import { SiteLimitsCache } from '../../lib/SiteLimitsCache';
@@ -435,7 +435,7 @@ export class BatteryDevice extends SonnenDevice {
         shouldUpdateBatteryData,
       });
       // The derived battery power values match the aggregation's direction
-      // assignment (state flags, see lib/BatteryChargingState).
+      // assignment (state flags, see domain/BatteryChargingState).
       const batteryPower = BatteryChargingStateClassifier.batteryPower(statusJson);
 
       if (this.isDebugMode()) {

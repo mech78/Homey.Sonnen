@@ -1,4 +1,4 @@
-import { BatteryChargingStateClassifier } from '../lib/BatteryChargingState';
+import { BatteryChargingStateClassifier } from '../domain/BatteryChargingState';
 
 describe('BatteryChargingStateClassifier', () => {
 

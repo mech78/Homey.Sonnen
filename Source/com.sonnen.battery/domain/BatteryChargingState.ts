@@ -7,7 +7,7 @@
  * is kept as-is — if the API reports a wattage, the app trusts it.
  */
 
-import { SonnenStatusJson } from '../domain/SonnenStatus';
+import { SonnenStatusJson } from './SonnenStatus';
 
 export type ChargingState = 'charging' | 'discharging' | 'idle';
 

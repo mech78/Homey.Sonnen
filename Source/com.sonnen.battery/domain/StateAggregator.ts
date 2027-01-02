@@ -38,7 +38,7 @@ export class StateAggregator {
 
     // Battery AC power: the raw Pac_total_W reading is kept as-is; the
     // direction assignment is derived from the state flags
-    // (see lib/BatteryChargingState).
+    // (see domain/BatteryChargingState).
     const pacTotalW = Number(status.Pac_total_W ?? 0);
     const charging = status.BatteryCharging === true;
     const discharging = status.BatteryDischarging === true;
