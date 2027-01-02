@@ -428,12 +428,4 @@ module.exports = class SonnenEmsControlDevice extends SonnenDevice {
     }
   }
 
-  private async setCapabilityValueSafe(capability: string, value: unknown): Promise<void> {
-    try {
-      await this.setCapabilityValue(capability, value);
-    } catch (e) {
-      this.error(`Failed to set capability "${capability}" to "${value}"`, e);
-    }
-  }
-
 };

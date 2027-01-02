@@ -16,7 +16,6 @@ export class BatteryDevice extends SonnenDevice {
   private readonly batteryDateUpdateInterval = 3600; // 1 hour in seconds
   private lastReportedOperatingMode: string | null = null;
   private lastReportedBackupBuffer: number | null = null;
-  private missingCapabilitiesWarned = new Set<string>();
   private siteLimitsCache: { data: SiteLimitsResponse | null; fetchedAt: number } | null = null;
   private readonly siteLimitsCacheTtlMillis = 600000; // 10 minutes
   private controlAppliedListener = () => this.handleControlAppliedEvent();
@@ -651,27 +650,6 @@ export class BatteryDevice extends SonnenDevice {
       this.log('Could not read site limits, falling back to the inverter power limit', error);
       this.siteLimitsCache = { data: null, fetchedAt: now };
       return null;
-    }
-  }
-
-  /**
-   * setCapabilityValue() on a capability the device does not have does not
-   * throw at the call site; the error is emitted asynchronously and reported
-   * as a crash on every poll. Guard the call, warn only once per capability
-   * and contain any other rejection so it cannot escape as an unhandled one.
-   */
-  private async setCapabilityValueSafe(capability: string, value: unknown): Promise<void> {
-    if (!this.hasCapability(capability)) {
-      if (!this.missingCapabilitiesWarned.has(capability)) {
-        this.missingCapabilitiesWarned.add(capability);
-        this.error('Skipping update for missing capability: ' + capability);
-      }
-      return;
-    }
-    try {
-      await this.setCapabilityValue(capability, value);
-    } catch (e) {
-      this.error('Failed to set capability "' + capability + '"', e);
     }
   }
 

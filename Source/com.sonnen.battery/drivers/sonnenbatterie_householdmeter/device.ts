@@ -10,13 +10,13 @@ module.exports = class HouseholdMeterDevice extends SonnenDevice {
       this.log("Received statusJson:   " + JSON.stringify(statusJson, null, 2));
     }
 
-    this.setCapabilityValue('measure_power', statusJson.Consumption_W);
+    this.setCapabilityValueSafe('measure_power', statusJson.Consumption_W);
 
-    this.setCapabilityValue('consumption_current_capability', statusJson.Consumption_W);
-    this.setCapabilityValue('consumption_daily_capability', currentState.totalDailyConsumption_Wh / 1000);
-    this.setCapabilityValue('consumption_total_capability', currentState.totalConsumption_Wh / 1000);
-    this.setCapabilityValue('consumption_today_max_capability', currentState.todayMaxConsumption_Wh);
-    this.setCapabilityValue('consumption_today_min_capability',
+    this.setCapabilityValueSafe('consumption_current_capability', statusJson.Consumption_W);
+    this.setCapabilityValueSafe('consumption_daily_capability', currentState.totalDailyConsumption_Wh / 1000);
+    this.setCapabilityValueSafe('consumption_total_capability', currentState.totalConsumption_Wh / 1000);
+    this.setCapabilityValueSafe('consumption_today_max_capability', currentState.todayMaxConsumption_Wh);
+    this.setCapabilityValueSafe('consumption_today_min_capability',
       currentState.todayMinConsumption_Wh === Number.MAX_SAFE_INTEGER
         ? 0
         : currentState.todayMinConsumption_Wh);
@@ -27,7 +27,7 @@ module.exports = class HouseholdMeterDevice extends SonnenDevice {
     if (Number.isFinite(currentState.totalDailyConsumption_Wh) && currentState.totalDailyConsumption_Wh > 0) {
       const percentageGridConsumption = (currentState.totalDailyGridConsumption_Wh / currentState.totalDailyConsumption_Wh) * 100;
       const percentageSelfProduction = Math.min(100, Math.max(0, 100 - percentageGridConsumption));
-      this.setCapabilityValue('autarky_capability', percentageSelfProduction);
+      this.setCapabilityValueSafe('autarky_capability', percentageSelfProduction);
     }
   };
 

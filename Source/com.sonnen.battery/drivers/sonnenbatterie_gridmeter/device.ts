@@ -10,20 +10,20 @@ module.exports = class GridMeterDevice extends SonnenDevice {
       this.log("Received statusJson:   " + JSON.stringify(statusJson, null, 2));
     }
 
-    this.setCapabilityValue('measure_power', -statusJson.GridFeedIn_W);
+    this.setCapabilityValueSafe('measure_power', -statusJson.GridFeedIn_W);
     if (this.isEnergyFullySupported()) {
-      this.setCapabilityValue('meter_power.imported', currentState.totalGridConsumption_Wh / 1000);
-      this.setCapabilityValue('meter_power.exported', currentState.totalGridFeedIn_Wh / 1000);
+      this.setCapabilityValueSafe('meter_power.imported', currentState.totalGridConsumption_Wh / 1000);
+      this.setCapabilityValueSafe('meter_power.exported', currentState.totalGridFeedIn_Wh / 1000);
     }
-    this.setCapabilityValue('grid_consumption_current_capability', +statusJson.GridFeedIn_W < 0 ? -1 * statusJson.GridFeedIn_W : 0);
-    this.setCapabilityValue('grid_consumption_daily_capability', currentState.totalDailyGridConsumption_Wh / 1000);
-    this.setCapabilityValue('grid_consumption_total_capability', currentState.totalGridConsumption_Wh / 1000);
-    this.setCapabilityValue('grid_consumption_today_max_capability', currentState.todayMaxGridConsumption_Wh);
+    this.setCapabilityValueSafe('grid_consumption_current_capability', +statusJson.GridFeedIn_W < 0 ? -1 * statusJson.GridFeedIn_W : 0);
+    this.setCapabilityValueSafe('grid_consumption_daily_capability', currentState.totalDailyGridConsumption_Wh / 1000);
+    this.setCapabilityValueSafe('grid_consumption_total_capability', currentState.totalGridConsumption_Wh / 1000);
+    this.setCapabilityValueSafe('grid_consumption_today_max_capability', currentState.todayMaxGridConsumption_Wh);
     
-    this.setCapabilityValue('grid_feed_in_current_capability', +statusJson.GridFeedIn_W > 0 ? +statusJson.GridFeedIn_W : 0);
-    this.setCapabilityValue('grid_feed_in_daily_capability', currentState.totalDailyGridFeedIn_Wh / 1000);
-    this.setCapabilityValue('grid_feed_in_total_capability', currentState.totalGridFeedIn_Wh / 1000);
-    this.setCapabilityValue('grid_feed_in_today_max_capability', currentState.todayMaxGridFeedIn_Wh);
+    this.setCapabilityValueSafe('grid_feed_in_current_capability', +statusJson.GridFeedIn_W > 0 ? +statusJson.GridFeedIn_W : 0);
+    this.setCapabilityValueSafe('grid_feed_in_daily_capability', currentState.totalDailyGridFeedIn_Wh / 1000);
+    this.setCapabilityValueSafe('grid_feed_in_total_capability', currentState.totalGridFeedIn_Wh / 1000);
+    this.setCapabilityValueSafe('grid_feed_in_today_max_capability', currentState.todayMaxGridFeedIn_Wh);
   }
 
   async onInit() {

@@ -19,6 +19,7 @@ function createDevice(capabilities: Record<string, unknown> = {}): AnyDevice {
   device.log = jest.fn();
   device.error = jest.fn();
   device.getCapabilityValue = jest.fn((capability: string) => capabilities[capability] ?? null);
+  device.hasCapability = jest.fn(() => true);
   device.setCapabilityValue = jest.fn(async (capability: string, value: unknown) => {
     capabilities[capability] = value;
   });

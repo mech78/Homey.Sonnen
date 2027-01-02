@@ -16,6 +16,7 @@ export abstract class SonnenDevice extends Homey.Device {
 
   protected DEBUG_MODE: boolean = false;
   private lastKnownDeviceIp: string | null = null;
+  private missingCapabilitiesWarned = new Set<string>();
 
 
   /**
@@ -87,6 +88,27 @@ export abstract class SonnenDevice extends Homey.Device {
 
   protected isDebugMode(): boolean {
     return this.DEBUG_MODE;
+  }
+
+  /**
+   * setCapabilityValue() on a capability the device does not have does not
+   * throw at the call site; the error is emitted asynchronously and reported
+   * as a crash on every poll. Guard the call, warn only once per capability
+   * and contain any other rejection so it cannot escape as an unhandled one.
+   */
+  protected async setCapabilityValueSafe(capability: string, value: unknown): Promise<void> {
+    if (!this.hasCapability(capability)) {
+      if (!this.missingCapabilitiesWarned.has(capability)) {
+        this.missingCapabilitiesWarned.add(capability);
+        this.error('Skipping update for missing capability: ' + capability);
+      }
+      return;
+    }
+    try {
+      await this.setCapabilityValue(capability, value);
+    } catch (e) {
+      this.error('Failed to set capability "' + capability + '"', e);
+    }
   }
 
   protected createSonnenBatterieClient(): SonnenBatterieClient {

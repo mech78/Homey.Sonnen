@@ -10,13 +10,13 @@ module.exports = class SolarPanelDevice extends SonnenDevice {
       this.log("Received statusJson:   " + JSON.stringify(statusJson, null, 2));
     }
 
-    this.setCapabilityValue('measure_power', statusJson.Production_W);
+    this.setCapabilityValueSafe('measure_power', statusJson.Production_W);
     
-    this.setCapabilityValue('production_current_capability', statusJson.Production_W);
-    this.setCapabilityValue('production_daily_capability', currentState.totalDailyProduction_Wh / 1000);
-    this.setCapabilityValue('production_total_capability', currentState.totalProduction_Wh / 1000);
-    this.setCapabilityValue('meter_power', currentState.totalProduction_Wh / 1000);
-    this.setCapabilityValue('production_today_max_capability', currentState.todayMaxProduction_Wh);
+    this.setCapabilityValueSafe('production_current_capability', statusJson.Production_W);
+    this.setCapabilityValueSafe('production_daily_capability', currentState.totalDailyProduction_Wh / 1000);
+    this.setCapabilityValueSafe('production_total_capability', currentState.totalProduction_Wh / 1000);
+    this.setCapabilityValueSafe('meter_power', currentState.totalProduction_Wh / 1000);
+    this.setCapabilityValueSafe('production_today_max_capability', currentState.todayMaxProduction_Wh);
 
     // Guard: right after midnight the daily counters are 0, so the quotient
     // would be 0/0 = NaN and the capability write would fail. Skip the write
@@ -24,7 +24,7 @@ module.exports = class SolarPanelDevice extends SonnenDevice {
     if (Number.isFinite(currentState.totalDailyProduction_Wh) && currentState.totalDailyProduction_Wh > 0) {
       const percentageGridFeedIn = (currentState.totalDailyGridFeedIn_Wh / currentState.totalDailyProduction_Wh) * 100;
       const percentageSelfConsumption = Math.min(100, Math.max(0, 100 - percentageGridFeedIn));
-      this.setCapabilityValue('self_consumption_capability', percentageSelfConsumption);
+      this.setCapabilityValueSafe('self_consumption_capability', percentageSelfConsumption);
     }
   }
 
