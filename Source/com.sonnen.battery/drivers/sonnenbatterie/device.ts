@@ -79,21 +79,20 @@ export class BatteryDevice extends SonnenDevice {
   }
 
   async onDeleted() {
-    if (this.updateIntervalId) {
-      this.homey.clearInterval(this.updateIntervalId);
-      this.updateIntervalId = undefined;
-    }
-    if (this.refreshTimeoutId) {
-      this.homey.clearTimeout(this.refreshTimeoutId);
-      this.refreshTimeoutId = undefined;
-    }
-    this.homey.removeListener('sonnenControlApplied', this.controlAppliedListener);
-    this.saveDeviceState();
-
+    await this.teardown();
     super.onDeleted();
   }
 
   async onUninit() {
+    await this.teardown();
+    super.onUninit();
+  }
+
+  /**
+   * Shared teardown for onDeleted and onUninit: stop the poller and the
+   * deferred refresh, detach the bus listener and persist the state.
+   */
+  private async teardown(): Promise<void> {
     if (this.updateIntervalId) {
       this.homey.clearInterval(this.updateIntervalId);
       this.updateIntervalId = undefined;
@@ -104,8 +103,6 @@ export class BatteryDevice extends SonnenDevice {
     }
     this.homey.removeListener('sonnenControlApplied', this.controlAppliedListener);
     this.saveDeviceState();
-
-    super.onUninit();
   }
 
   /**
