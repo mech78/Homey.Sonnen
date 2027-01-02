@@ -6,6 +6,8 @@ import { TimeOfUseSchedule } from '../../domain/TimeOfUse';
 import { LocalizedError } from '../../domain/LocalizedError';
 import { throwLocalizedError, resolveOperatingMode, resolveCircleColor } from '../../lib/LocalizationService';
 import { KNOWN_OPERATING_MODES, resolveOperatingModeSyncAction, shouldWriteOperatingModeToBattery } from '../../domain/OperatingModes';
+import { StateAggregator } from '../../domain/StateAggregator';
+import { BatteryChargingStateClassifier } from '../../lib/BatteryChargingState';
 import { isValidBackupBuffer, parseBackupBuffer, shouldWriteBackupBufferToBattery } from '../../domain/BackupBuffer';
 import { PowerLimits, SiteLimitsResponse, TargetPowerLimits } from '../../domain/TargetPowerLimits';
 import { SiteLimitsCache } from '../../lib/SiteLimitsCache';
@@ -403,7 +405,7 @@ export class BatteryDevice extends SonnenDevice {
 
       // Battery data is fetched every cycle (e.g. for battery capacity), but cycle count
       // snapshots are taken at most once per hour to avoid polluting the ring buffer queues
-      const shouldUpdateBatteryData = this.isUpdateDue(currentUpdate, lastState.lastBatteryDataUpdate, this.batteryDateUpdateInterval);
+      const shouldUpdateBatteryData = StateAggregator.isUpdateDue(currentUpdate, lastState.lastBatteryDataUpdate, this.batteryDateUpdateInterval);
 
       // update device's batteries to actual number of internal batteries
       const numberBatteries = +latestDataJson.ic_status.nrbatterymodules;
@@ -428,66 +430,16 @@ export class BatteryDevice extends SonnenDevice {
       }
       this.log('Fetched at ' + currentUpdate.toISOString() + ' compute changes since ' + lastState.lastUpdate.toISOString());
 
-      const grid_feed_in_W = +statusJson.GridFeedIn_W > 0 ? +statusJson.GridFeedIn_W : 0;
-      const grid_consumption_W = +statusJson.GridFeedIn_W < 0 ? -1 * statusJson.GridFeedIn_W : 0;
-      // Battery AC power: the raw Pac_total_W reading is kept as-is; the
-      // direction assignment is derived from the state flags
-      // (see lib/BatteryChargingState).
-      const pacTotalW = statusJson.Pac_total_W ?? 0;
-      const charging = statusJson.BatteryCharging === true;
-      const discharging = statusJson.BatteryDischarging === true;
-      const toBattery_W = charging ? Math.abs(pacTotalW) : 0;
-      const fromBattery_W = discharging ? Math.abs(pacTotalW) : 0;
-
-      // Track today's max/min values
-      const todayMaxConsumption_Wh = this.isNewDay(currentUpdate, lastState.lastUpdate)
-        ? statusJson.Consumption_W
-        : Math.max(lastState.todayMaxConsumption_Wh, statusJson.Consumption_W);
-        
-      const todayMinConsumption_Wh = this.isNewDay(currentUpdate, lastState.lastUpdate)
-        ? statusJson.Consumption_W
-        : Math.min(lastState.todayMinConsumption_Wh, statusJson.Consumption_W);
-        
-      const todayMaxGridFeedIn_Wh = this.isNewDay(currentUpdate, lastState.lastUpdate)
-        ? grid_feed_in_W
-        : Math.max(lastState.todayMaxGridFeedIn_Wh, grid_feed_in_W);
-        
-      const todayMaxGridConsumption_Wh = this.isNewDay(currentUpdate, lastState.lastUpdate)
-        ? grid_consumption_W
-        : Math.max(lastState.todayMaxGridConsumption_Wh, grid_consumption_W);
-        
-      const todayMaxProduction_Wh = this.isNewDay(currentUpdate, lastState.lastUpdate)
-        ? statusJson.Production_W
-        : Math.max(lastState.todayMaxProduction_Wh, statusJson.Production_W);
-
-      const currentState = new SonnenState({
-        lastUpdate: currentUpdate,
-        lastBatteryDataUpdate: shouldUpdateBatteryData ? currentUpdate : lastState.lastBatteryDataUpdate,
-
-        totalDailyToBattery_Wh: this.aggregateTotal(lastState.totalDailyToBattery_Wh, toBattery_W, lastState.lastUpdate, currentUpdate, true),
-        totalDailyFromBattery_Wh: this.aggregateTotal(lastState.totalDailyFromBattery_Wh, fromBattery_W, lastState.lastUpdate, currentUpdate, true),
-        totalDailyProduction_Wh: this.aggregateTotal(lastState.totalDailyProduction_Wh, statusJson.Production_W, lastState.lastUpdate, currentUpdate, true),
-        totalDailyConsumption_Wh: this.aggregateTotal(lastState.totalDailyConsumption_Wh, statusJson.Consumption_W, lastState.lastUpdate, currentUpdate, true),
-        totalDailyGridFeedIn_Wh: this.aggregateTotal(lastState.totalDailyGridFeedIn_Wh, grid_feed_in_W, lastState.lastUpdate, currentUpdate, true),
-        totalDailyGridConsumption_Wh: this.aggregateTotal(lastState.totalDailyGridConsumption_Wh, grid_consumption_W, lastState.lastUpdate, currentUpdate, true),
-
-        totalToBattery_Wh: this.aggregateTotal(lastState.totalToBattery_Wh, toBattery_W, lastState.lastUpdate, currentUpdate),
-        totalFromBattery_Wh: this.aggregateTotal(lastState.totalFromBattery_Wh, fromBattery_W, lastState.lastUpdate, currentUpdate),
-        totalProduction_Wh: this.aggregateTotal(lastState.totalProduction_Wh, statusJson.Production_W, lastState.lastUpdate, currentUpdate),
-        totalConsumption_Wh: this.aggregateTotal(lastState.totalConsumption_Wh, statusJson.Consumption_W, lastState.lastUpdate, currentUpdate),
-        totalGridFeedIn_Wh: this.aggregateTotal(lastState.totalGridFeedIn_Wh, grid_feed_in_W, lastState.lastUpdate, currentUpdate),
-        totalGridConsumption_Wh: this.aggregateTotal(lastState.totalGridConsumption_Wh, grid_consumption_W, lastState.lastUpdate, currentUpdate),
-        
-        todayMaxConsumption_Wh,
-        todayMinConsumption_Wh,
-        todayMaxGridFeedIn_Wh,
-        todayMaxGridConsumption_Wh,
-        todayMaxProduction_Wh,
-        total_cycleCount: batteryJson.cyclecount,
-        cycleCount7DayQueue: lastState.cycleCount7DayQueue,
-        cycleCount30DayQueue: lastState.cycleCount30DayQueue,
-        installationDate: lastState.installationDate,
+      const currentState = StateAggregator.aggregate({
+        lastState,
+        currentUpdate,
+        status: statusJson,
+        cycleCount: batteryJson.cyclecount,
+        shouldUpdateBatteryData,
       });
+      // The derived battery power values match the aggregation's direction
+      // assignment (state flags, see lib/BatteryChargingState).
+      const batteryPower = BatteryChargingStateClassifier.batteryPower(statusJson);
 
       if (this.isDebugMode()) {
         this.log("Emitting currentState and statusJson to other devices...\n" + currentState.toLog() + "\n" + JSON.stringify(statusJson, null, 2));
@@ -496,14 +448,14 @@ export class BatteryDevice extends SonnenDevice {
       this.homey.emit('sonnenBatterieUpdate', currentState, statusJson);
 
       this.setCapabilityValueSafe('measure_battery', +statusJson.USOC); // Percentage on battery
-      this.setCapabilityValueSafe('measure_power', -pacTotalW); // inverted to match the Homey Energy (positive = charging, negative = discharging); the raw API value is kept, ±1 W quantization at idle included
+      this.setCapabilityValueSafe('measure_power', batteryPower.measurePowerW); // inverted to match the Homey Energy (positive = charging, negative = discharging); the raw API value is kept, ±1 W quantization at idle included
       if (this.isEnergyFullySupported()) {
         this.setCapabilityValueSafe('meter_power.charged', currentState.totalToBattery_Wh / 1000);
         this.setCapabilityValueSafe('meter_power.discharged', currentState.totalFromBattery_Wh / 1000);
       }
 
-      this.setCapabilityValueSafe('to_battery_capability', toBattery_W);
-      this.setCapabilityValueSafe('from_battery_capability', fromBattery_W);
+      this.setCapabilityValueSafe('to_battery_capability', batteryPower.toBatteryW);
+      this.setCapabilityValueSafe('from_battery_capability', batteryPower.fromBatteryW);
       this.setCapabilityValueSafe('to_battery_daily_capability', currentState.totalDailyToBattery_Wh / 1000);
       this.setCapabilityValueSafe('from_battery_daily_capability', currentState.totalDailyFromBattery_Wh / 1000);
       this.setCapabilityValueSafe('to_battery_total_capability', currentState.totalToBattery_Wh / 1000);
@@ -513,19 +465,7 @@ export class BatteryDevice extends SonnenDevice {
       this.setCapabilityValueSafe('capacity_capability', fullChargeCapacity_Wh / 1000); // kWh
       this.setCapabilityValueSafe('capacity_remaining_capability', fullChargeCapacity_Wh * (+statusJson.USOC / 100) / 1000); // usable energy in kWh
 
-      let chargingState: string;
-      if (statusJson.BatteryCharging === true) {
-        chargingState = 'charging';
-      } else if (statusJson.BatteryDischarging === true) {
-        chargingState = 'discharging';
-      } else {
-        // both flags false = definitively idle; null/missing flags also land
-        // here — the flags are the only state signal (the previous Pac sign
-        // logic misreported an idle battery as charging through ±1 W
-        // quantization noise)
-        chargingState = 'idle';
-      }
-      this.setCapabilityValueSafe('battery_charging_state', chargingState);
+      this.setCapabilityValueSafe('battery_charging_state', BatteryChargingStateClassifier.classify(statusJson));
 
       this.setCapabilityValueSafe('number_battery_capability', numberBatteries);
       this.setCapabilityValueSafe('eclipse_capability', resolveCircleColor(latestDataJson.ic_status['Eclipse Led']));
@@ -594,7 +534,7 @@ export class BatteryDevice extends SonnenDevice {
 
       this.setCapabilityValueSafe('cyclecount_installation_rate_capability', currentState.getInstallationAverageCycleCountRate()); 
  
-      if (this.isNewDay(currentUpdate, lastState.lastUpdate) || shouldUpdateBatteryData) {
+      if (StateAggregator.isNewDay(currentUpdate, lastState.lastUpdate) || shouldUpdateBatteryData) {
         this.saveDeviceState(); // backup state at least once a day or when batteryData is updated as there seems to be no proper hook during an app shutdown/restart one can use.
       }
 
@@ -604,11 +544,6 @@ export class BatteryDevice extends SonnenDevice {
       this.error('Error occurred fetching data. Retry: ' + retryOnError, e)
       return this.mayRetryWithAutoDiscovery(lastState, retryOnError); 
     }
-  }
-
-  private isUpdateDue(currentUpdate: Date, lastUpdate: Date | null, updateIntervalSeconds: number): boolean {
-    return !lastUpdate ||
-      (currentUpdate.getTime() - lastUpdate.getTime()) > (updateIntervalSeconds * 1000);
   }
 
   /**
@@ -672,18 +607,6 @@ export class BatteryDevice extends SonnenDevice {
    
     await this.setWarning(this.homey.__("connection.error", { ip: this.getSetting("device_ip") }));
     return lastState; // always return some valid state even on error
-  }
-
-  private aggregateTotal(totalEnergy_Wh: number, currentPower_W: number, lastUpdate: Date, currentUpdate: Date, resetDaily: boolean = false): number {
-      let totalEnergyResult_Wh = resetDaily && this.isNewDay(currentUpdate, lastUpdate) ? 0 : (totalEnergy_Wh ?? 0);
-      const sampleIntervalMillis = currentUpdate.getTime() - lastUpdate.getTime(); // should be ~30000ms resp. polling frequency
-      const sampleEnergy_Wh = (currentPower_W ?? 0) * (sampleIntervalMillis / 60 / 60 / 1000); // Wh
-      totalEnergyResult_Wh += sampleEnergy_Wh;
-      return totalEnergyResult_Wh;
-  }
-
-  private isNewDay(currentUpdate: Date, lastUpdate: Date) {
-    return currentUpdate.getDay() !== lastUpdate.getDay();
   }
 
   public async refreshState(): Promise<void> {
