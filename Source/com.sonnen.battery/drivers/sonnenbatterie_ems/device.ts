@@ -9,11 +9,19 @@ import {
   TargetPowerModeValue,
 } from '../../domain/TargetPowerMode';
 import { PowerLimits, SiteLimitsResponse, TargetPowerLimits } from '../../domain/TargetPowerLimits';
+import { SiteLimitsCache } from '../../lib/SiteLimitsCache';
 
 module.exports = class SonnenEmsControlDevice extends SonnenDevice {
 
-  private siteLimitsCache: { data: SiteLimitsResponse | null; fetchedAt: number } | null = null;
-  private siteLimitsCacheTtlMillis = 60 * 60 * 1000; // 1 hour
+  // Bootstrap/ongoing resolution of the site power limits through a short-lived
+  // TTL cache (1 hour): the limits change rarely. Older systems that cannot
+  // serve the endpoint are remembered as `null` so the inverter fallback
+  // applies without re-requesting it.
+  private siteLimitsCache = new SiteLimitsCache(
+    async () => (await this.createSonnenBatterieClient().getSiteLimits()) as SiteLimitsResponse,
+    60 * 60 * 1000, // 1 hour
+    (error) => this.log('Could not read site limits, falling back to the inverter power limit', error),
+  );
 
   private controlQueueWorker: Promise<void> = Promise.resolve();
   private targetPowerModeState: TargetPowerModeValue | null = null;
@@ -377,23 +385,7 @@ module.exports = class SonnenEmsControlDevice extends SonnenDevice {
   private async refreshPowerLimits(): Promise<void> {
     try {
       const client = this.createSonnenBatterieClient();
-      const now = Date.now();
-      let siteLimits: SiteLimitsResponse | null;
-      if (this.siteLimitsCache && (now - this.siteLimitsCache.fetchedAt) < this.siteLimitsCacheTtlMillis) {
-        siteLimits = this.siteLimitsCache.data;
-      } else {
-        try {
-          const data = await client.getSiteLimits();
-          this.siteLimitsCache = { data, fetchedAt: now };
-          siteLimits = data;
-        } catch (error) {
-          // Older systems may not support the endpoint; fall back to the
-          // inverter limit below.
-          this.log('Could not read site limits, falling back to the inverter power limit', error);
-          this.siteLimitsCache = { data: null, fetchedAt: now };
-          siteLimits = null;
-        }
-      }
+      const siteLimits = await this.siteLimitsCache.get();
 
       let inverterMaxPowerW: string | number | null = null;
       try {

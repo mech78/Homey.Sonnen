@@ -8,6 +8,7 @@ import { throwLocalizedError, resolveOperatingMode, resolveCircleColor } from '.
 import { KNOWN_OPERATING_MODES, resolveOperatingModeSyncAction, shouldWriteOperatingModeToBattery } from '../../domain/OperatingModes';
 import { isValidBackupBuffer, parseBackupBuffer, shouldWriteBackupBufferToBattery } from '../../domain/BackupBuffer';
 import { PowerLimits, SiteLimitsResponse, TargetPowerLimits } from '../../domain/TargetPowerLimits';
+import { SiteLimitsCache } from '../../lib/SiteLimitsCache';
 
 export class BatteryDevice extends SonnenDevice {
   private state: SonnenState = new SonnenState();
@@ -16,8 +17,15 @@ export class BatteryDevice extends SonnenDevice {
   private readonly batteryDateUpdateInterval = 3600; // 1 hour in seconds
   private lastReportedOperatingMode: string | null = null;
   private lastReportedBackupBuffer: number | null = null;
-  private siteLimitsCache: { data: SiteLimitsResponse | null; fetchedAt: number } | null = null;
-  private readonly siteLimitsCacheTtlMillis = 600000; // 10 minutes
+  // Reads the site power limits through a short-lived TTL cache (10 minutes):
+  // the limits change rarely, and the endpoint is called on every poll cycle.
+  // Older systems that cannot serve the endpoint are remembered as `null` so
+  // the fan-out falls back to the inverter limit without re-requesting it.
+  private siteLimitsCache = new SiteLimitsCache(
+    async () => (await this.createSonnenBatterieClient().getSiteLimits()) as SiteLimitsResponse,
+    600000, // 10 minutes
+    (error) => this.log('Could not read site limits, falling back to the inverter power limit', error),
+  );
   private controlAppliedListener = () => this.handleControlAppliedEvent();
   private controlAppliedPollInFlight = false;
   private powerLimits: PowerLimits = {
@@ -620,36 +628,12 @@ export class BatteryDevice extends SonnenDevice {
    */
   private async fanOutResolvedPowerLimits(configurationsJson: Record<string, unknown>): Promise<void> {
     try {
-      const siteLimits = await this.getSiteLimitsCached();
+      const siteLimits = await this.siteLimitsCache.get();
       const inverterMaxPowerW = (configurationsJson['IC_InverterMaxPower_w'] as string | number | null | undefined) ?? null;
       this.powerLimits = TargetPowerLimits.resolve(siteLimits, inverterMaxPowerW);
       this.homey.emit('sonnenLimitsUpdate', this.powerLimits);
     } catch (error) {
       this.error('Could not resolve power limits for the bus fan-out', error);
-    }
-  }
-
-  /**
-   * Reads the site power limits through a short-lived TTL cache: the limits
-   * change rarely, and the endpoint is called on every poll cycle. Older
-   * systems that cannot serve the endpoint are remembered as `null` so the
-   * fan-out falls back to the inverter limit without re-requesting it.
-   */
-  private async getSiteLimitsCached(): Promise<SiteLimitsResponse | null> {
-    const now = Date.now();
-    if (this.siteLimitsCache && (now - this.siteLimitsCache.fetchedAt) < this.siteLimitsCacheTtlMillis) {
-      return this.siteLimitsCache.data;
-    }
-
-    const client = this.createSonnenBatterieClient();
-    try {
-      const data = await client.getSiteLimits() as SiteLimitsResponse;
-      this.siteLimitsCache = { data, fetchedAt: now };
-      return data;
-    } catch (error) {
-      this.log('Could not read site limits, falling back to the inverter power limit', error);
-      this.siteLimitsCache = { data: null, fetchedAt: now };
-      return null;
     }
   }
 

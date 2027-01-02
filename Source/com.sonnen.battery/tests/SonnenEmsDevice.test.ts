@@ -3,6 +3,7 @@ const deviceModule = require('../drivers/sonnenbatterie_ems/device');
 const EmsControlDevice = (deviceModule.SonnenEmsControlDevice ?? deviceModule) as unknown as {
   prototype: object;
 };
+const { SiteLimitsCache } = require('../lib/SiteLimitsCache');
 
 // The harness deliberately treats the device as a loose bag of members:
 // methods are taken from the prototype and collaborators are stubbed on it.
@@ -37,8 +38,7 @@ function createDevice(capabilities: Record<string, unknown> = {}): AnyDevice {
     getSiteLimits: jest.fn(async () => ({})),
     getConfigurations: jest.fn(async () => ({ IC_InverterMaxPower_w: '4600' })),
   };
-  device.siteLimitsCache = null;
-  device.siteLimitsCacheTtlMillis = 60 * 60 * 1000;
+  device.siteLimitsCache = new SiteLimitsCache(() => device.client.getSiteLimits(), 60 * 60 * 1000);
   device.controlQueueWorker = Promise.resolve();
   device.targetPowerModeState = null;
   device.targetPowerState = null;
@@ -237,7 +237,7 @@ describe('SonnenEmsControlDevice target power handling', () => {
 
   it('falls back to the inverter power limit when site limits are unavailable', async () => {
     const device = createDevice();
-    device.siteLimitsCache = { data: null, fetchedAt: Date.now() }; // older system: endpoint unsupported / empty
+    device.siteLimitsCache.prime(null, Date.now()); // older system: endpoint unsupported / empty
 
     await device.refreshPowerLimits();
 

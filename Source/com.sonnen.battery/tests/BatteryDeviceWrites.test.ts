@@ -1,6 +1,7 @@
 // device.ts re-assigns module.exports to the class; handle both export shapes.
 const deviceModule = require('../drivers/sonnenbatterie/device');
 const BatteryDevice = (deviceModule.BatteryDevice ?? deviceModule) as unknown as { prototype: object };
+const { SiteLimitsCache } = require('../lib/SiteLimitsCache');
 
 // The harness deliberately treats the device as a loose bag of members:
 // methods are taken from the prototype and collaborators are stubbed on it.
@@ -28,13 +29,12 @@ describe('fanOutResolvedPowerLimits', () => {
   function createFanOutDevice(): AnyDevice {
     const device = createDevice();
     device.homey = { emit: jest.fn() };
-    device.siteLimitsCache = null;
-    device.siteLimitsCacheTtlMillis = 600000;
     device.powerLimits = { charge: 46000, discharge: 46000, source: 'default' };
     device.createSonnenBatterieClient = jest.fn(() => device.client);
     device.client = {
       getSiteLimits: jest.fn(async () => ({})),
     };
+    device.siteLimitsCache = new SiteLimitsCache(() => device.client.getSiteLimits(), 600000);
     return device;
   }
 
@@ -85,7 +85,7 @@ describe('fanOutResolvedPowerLimits', () => {
     device.client.getSiteLimits = jest.fn(async () => {
       throw new Error('network down');
     });
-    device.siteLimitsCache = { data: null, fetchedAt: Date.now() + 60_000 }; // cached within the TTL
+    device.siteLimitsCache.prime(null, Date.now() + 60_000); // cached miss within the TTL
 
     await device.fanOutResolvedPowerLimits({ IC_InverterMaxPower_w: '4600' });
 
