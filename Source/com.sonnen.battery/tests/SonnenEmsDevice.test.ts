@@ -305,6 +305,8 @@ describe('SonnenEmsControlDevice standalone mirror surface', () => {
     const statusJson: Record<string, unknown> = {
       USOC: 66,
       Pac_total_W: -2500, // battery takes power: charging
+      BatteryCharging: true,
+      BatteryDischarging: false,
     };
     return [currentState, statusJson];
   }
@@ -326,6 +328,8 @@ describe('SonnenEmsControlDevice standalone mirror surface', () => {
     const device = createDevice();
     const [currentState, statusJson] = mirrorPayload();
     statusJson.Pac_total_W = 3000; // battery feeds the home
+    statusJson.BatteryCharging = false;
+    statusJson.BatteryDischarging = true;
 
     await device.handleBatteryUpdateEvent(currentState, statusJson);
 
@@ -337,6 +341,23 @@ describe('SonnenEmsControlDevice standalone mirror surface', () => {
     const device = createDevice();
     const [currentState, statusJson] = mirrorPayload();
     statusJson.Pac_total_W = 0;
+    statusJson.BatteryCharging = false;
+    statusJson.BatteryDischarging = false;
+
+    await device.handleBatteryUpdateEvent(currentState, statusJson);
+
+    expect(device.setCapabilityValue).toHaveBeenCalledWith('measure_power', -0); // -Pac_total_W, same expression as the master
+    expect(device.setCapabilityValue).toHaveBeenCalledWith('battery_charging_state', 'idle');
+  });
+
+  it('mirrors idle from the flags despite ±1 W quantization noise on the Pac sign', async () => {
+    const device = createDevice();
+    const [currentState, statusJson] = mirrorPayload();
+    // Idle battery with quantization noise: the sign logic would misreport
+    // this as charging/discharging — the flags are the only state signal.
+    statusJson.Pac_total_W = 1;
+    statusJson.BatteryCharging = false;
+    statusJson.BatteryDischarging = false;
 
     await device.handleBatteryUpdateEvent(currentState, statusJson);
 
@@ -352,7 +373,14 @@ describe('SonnenEmsControlDevice standalone mirror surface', () => {
 
     await device.handleBatteryUpdateEvent(currentState, statusJson);
 
-    expect(device.setCapabilityValue).not.toHaveBeenCalled();
+    // Numeric mirrors are skipped; the charging state still follows the flags
+    // (this payload carries BatteryCharging: true, so it stays 'charging').
+    const writtenCapabilities = (device.setCapabilityValue as jest.Mock).mock.calls.map((call) => call[0]);
+    expect(writtenCapabilities).not.toContain('measure_battery');
+    expect(writtenCapabilities).not.toContain('measure_power');
+    expect(writtenCapabilities).not.toContain('meter_power.charged');
+    expect(writtenCapabilities).not.toContain('meter_power.discharged');
+    expect(device.setCapabilityValue).toHaveBeenCalledWith('battery_charging_state', 'charging');
   });
 
   it('ignores non-object payloads entirely', async () => {

@@ -268,7 +268,12 @@ module.exports = class SonnenEmsControlDevice extends SonnenDevice {
       return;
     }
     const state = currentState as Partial<SonnenState>;
-    const status = statusJson as Partial<{ USOC: unknown; Pac_total_W: unknown }>;
+    const status = statusJson as Partial<{
+      USOC: unknown;
+      Pac_total_W: unknown;
+      BatteryCharging: unknown;
+      BatteryDischarging: unknown;
+    }>;
 
     // Strict coercion: null/undefined/'' must not become 0 mirrors.
     const num = (value: unknown): number | null => {
@@ -287,9 +292,17 @@ module.exports = class SonnenEmsControlDevice extends SonnenDevice {
     const pacTotalW = num(status.Pac_total_W);
     if (pacTotalW !== null) {
       await this.setCapabilityValueSafe('measure_power', -pacTotalW);
-      const chargingState = pacTotalW < 0 ? 'charging' : pacTotalW > 0 ? 'discharging' : 'idle';
-      await this.setCapabilityValueSafe('battery_charging_state', chargingState);
     }
+
+    // Parity with the master device (v3.1.1): the state flags are the only
+    // state signal — deriving the direction from the Pac sign misreports an
+    // idle battery as charging/discharging through ±1 W quantization noise.
+    const chargingState = status.BatteryCharging === true
+      ? 'charging'
+      : status.BatteryDischarging === true
+        ? 'discharging'
+        : 'idle';
+    await this.setCapabilityValueSafe('battery_charging_state', chargingState);
 
     const chargedWh = num(state.totalToBattery_Wh);
     const dischargedWh = num(state.totalFromBattery_Wh);
