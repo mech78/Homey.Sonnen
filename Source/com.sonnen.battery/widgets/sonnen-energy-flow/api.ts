@@ -1,4 +1,5 @@
 import { EnergyFlow, FlowAllocation, PowerLimitsLike } from '../../domain/EnergyFlow';
+import { FlowSnapshot } from '../../domain/BatteryFlowSnapshot';
 
 /**
  * Data source for the "Sonnen Energy Flow" widget.
@@ -23,15 +24,8 @@ interface HomeyLike {
   drivers: { getDrivers: () => Record<string, DriverLike | undefined> };
   app?: {
     getFlowLimits?: () => PowerLimitsLike | null;
-    getFlowSnapshot?: () => FlowSnapshotLike | null;
+    getFlowSnapshot?: () => FlowSnapshot | null;
   };
-}
-
-interface FlowSnapshotLike {
-  productionW: number;
-  consumptionW: number;
-  gridImportW: number;
-  gridExportW: number;
 }
 
 export interface WidgetNodeValues {
