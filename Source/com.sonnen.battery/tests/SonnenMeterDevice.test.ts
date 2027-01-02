@@ -24,6 +24,11 @@ function createDevice(DeviceClass: { prototype: object }): AnyDevice {
   device.removeCapability = jest.fn(async () => undefined);
   device.setCapabilityValue = jest.fn(async () => undefined);
   device.missingCapabilitiesWarned = new Set<string>();
+  // Class-field instance members (bound handlers) must be copied onto the
+  // instance manually: the prototype-only harness does not run field
+  // initializers (same as the EMS device harness).
+  device.handleUpdateListener = (currentState: unknown, statusJson: unknown): void =>
+    device.handleUpdateEvent(currentState, statusJson);
   device.homey = {
     on: jest.fn(),
     removeListener: jest.fn(),
@@ -82,7 +87,11 @@ describe('SonnenMeterDevice base', () => {
 
     const currentState = state({});
     const statusJson = status({});
-    await device.handleUpdateEvent(currentState, statusJson);
+    // Regression: invoke the exact callback the bus received, not the
+    // prototype method directly — a bare method reference loses `this` at
+    // emit time ("this.isDebugMode is not a function" on-device).
+    const registeredListener = device.homey.on.mock.calls[0][1];
+    registeredListener(currentState, statusJson);
 
     expect(device.handleBatteryUpdateEvent).toHaveBeenCalledWith(currentState, statusJson);
   });

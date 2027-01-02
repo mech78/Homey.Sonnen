@@ -11,6 +11,13 @@ import { SonnenStatusJson } from '../domain/SonnenStatus';
  */
 export abstract class SonnenMeterDevice extends SonnenDevice {
 
+  // Stable field-initializer wrapper: a bare prototype-method reference
+  // loses `this` when the emitter invokes it (this.isDebugMode is not a
+  // function), and the removeListener in onDeleted must match the onInit
+  // registration. Same pattern as the EMS device's bus listeners.
+  private readonly handleUpdateListener = (currentState: unknown, statusJson: unknown): void =>
+    this.handleUpdateEvent(currentState, statusJson);
+
   private handleUpdateEvent(currentState: unknown, statusJson: unknown): void {
     this.log("Received event data update");
     if (currentState === null || typeof currentState !== 'object' || statusJson === null || typeof statusJson !== 'object') {
@@ -27,7 +34,7 @@ export abstract class SonnenMeterDevice extends SonnenDevice {
    * onInit is called when the device is initialized.
    */
   async onInit(): Promise<void> {
-    this.homey.on('sonnenBatterieUpdate', this.handleUpdateEvent);
+    this.homey.on('sonnenBatterieUpdate', this.handleUpdateListener);
     await this.gracefullyAddOrRemoveCapabilities();
     super.onInit();
   }
@@ -36,7 +43,7 @@ export abstract class SonnenMeterDevice extends SonnenDevice {
    * onDeleted is called when the user deleted the device.
    */
   async onDeleted(): Promise<void> {
-    this.homey.removeListener('sonnenBatterieUpdate', this.handleUpdateEvent);
+    this.homey.removeListener('sonnenBatterieUpdate', this.handleUpdateListener);
     super.onDeleted();
   }
 
