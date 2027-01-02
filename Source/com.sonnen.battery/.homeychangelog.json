@@ -369,5 +369,12 @@
     "nl": "Bugfix: Een batterij in de inactieve stand werd door meetruis ten onrechte als ladend gemeld; de laadtoestand volgt nu de laad/ontlaad-vlaggen van de API. Inactieve toestand correct gelokaliseerd, batterijstatuswoording gelijkgetrokken met de Homey-standaard.",
     "da": "Bugfix: Et batteri i inaktiv tilstand blev pga. målestøj fejlagtigt rapporteret som opladende; opladningstilstanden følger nu API'ens opladnings-/afladningsflag. Inaktiv tilstand korrekt lokaliseret, batteristatusformulering tilpasset Homey-standarden.",
     "sv": "Bugfix: Ett batteri i vila rapporterades felaktigt som laddande på grund av mätdippar; laddningstillståndet följer nu API:ets ladd-/urladdningsflaggor. Vilotillståndet är korrekt lokaliserat och batteristatusformuleringen är anpassade efter Homey-standard."
+  },
+  "3.1.2": {
+    "en": "Bugfix release: Self-consumption and Self-supply no longer break right after midnight (division by zero), and the EMS device's charging state now mirrors the battery device exactly. The English autarky label is now spelled 'Self-supply'. Plus code cleanups across the devices, driver and API client.",
+    "de": "Bugfix-Release: Eigenverbrauch und Autarkie scheitern nicht mehr direkt nach Mitternacht (Division durch Null), und der Ladezustand des EMS-Geräts spiegelt nun exakt den des Batterie-Geräts. Die englische Bezeichnung der Autarkie heißt jetzt 'Self-supply'. Dazu Code-Aufräumungen bei Geräten, Treibern und API-Client.",
+    "nl": "Bugfix-release: Eigenverbruik en Autarkie werken niet meer vlak na middernacht (deling door nul), en de laadtoestand van het EMS-apparaat spiegelt nu exact die van het batterij-apparaat. De Engelse naam voor Autarkie is nu 'Self-supply'. Daarnaast code-opruiming in de apparaten, de driver en de API-client.",
+    "da": "Bugfix-udgivelse: Selvforbrug og Selvforsyning fejler ikke længere lige efter midnat (division med nul), og EMS-enhedens opladningstilstand afspejler nu præcis batterienhedens. Den engelske betegnelse for selvforsyning hedder nu 'Self-supply'. Derudover kodeoprydning på tværs af enheder, driver og API-klient.",
+    "sv": "Bugfix-utgåva: Egenförbrukning och Egenförsörjning beräknas inte längre fel precis efter midnatt (division med noll), och EMS-enhetens laddningstillstånd speglar nu exakt batterienhetens. Den engelska beteckningen för egenförsörjning heter nu 'Self-supply'. Dessutom kodstädning i enheter, drivrutin och API-klient."
   }
 }
