@@ -19,7 +19,7 @@
       --flow-battery: #57a639;
       --flow-house: #2b7de9;
       --flow-grid: #7d8aa0;
-      --flow-sub-size: 15px;   /* sub-labels and the own-energy line share one size */
+      --flow-sub-size: 15px;   /* sub-labels and the autarky line share one size */
     }
 
     body.homey-dark-mode {
@@ -110,7 +110,7 @@
       fill: var(--homey-text-color-light);
     }
 
-    .selfSupply {
+    .autarky {
       font: 400 var(--flow-sub-size) sans-serif;
       fill: var(--homey-text-color-light);
     }
@@ -130,7 +130,7 @@
         <circle cx="210" cy="280" r="57" fill="var(--homey-background-color)" stroke="var(--flow-grid)" stroke-width="2.5"></circle>
       </g>
       <g id="texts"></g>
-      <text class="selfSupply" id="selfSupplyText" x="8" y="244" text-anchor="start">- %</text>
+      <text class="autarky" id="autarkyText" x="8" y="244" text-anchor="start">- %</text>
     </svg>
 
     <div class="flow-icon flow-icon-solar"></div>
@@ -376,11 +376,11 @@
         const gridUnknown = missing(nodes.gridImportW) && missing(nodes.gridExportW);
         setNodeText('grid', gridUnknown ? fmtW(null) : fmtW(gridIn || gridOut || 0), Homey.__('energyflow.label_grid'));
 
-        // the live own-energy share: null (no measurable consumption)
-        // renders as "- % Own energy" to avoid flickering
-        const selfSupply = missing(data.selfSupplyPercent) ? null : data.selfSupplyPercent;
-        document.getElementById('selfSupplyText').textContent =
-          (selfSupply === null ? '-' : Math.round(selfSupply)) + ' % ' + Homey.__('energyflow.self_supply');
+        // the live autarky share: null (no measurable consumption)
+        // renders as "- % Autarkie"/"- % Self-supply" (capability term) to avoid flickering
+        const autarky = missing(data.autarkyPercent) ? null : data.autarkyPercent;
+        document.getElementById('autarkyText').textContent =
+          (autarky === null ? '-' : Math.round(autarky)) + ' % ' + Homey.__('energyflow.autarky');
       }
 
       // ------------------------------------------------------------ animation

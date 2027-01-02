@@ -202,14 +202,15 @@ settings page, insights label) that surfaces an existing concept:
   names in one app. When in doubt, check the existing titles with
   `jq -c '.title' .homeycompose/capabilities/*.json`.
 - **A different term is acceptable when a concrete need overrules it** — e.g. widget
-  dashboards need shorter labels ("Netz" instead of "Netzbezug") or size-adapted wording,
-  or a genuinely distinct concept must not borrow an existing name: the energy-flow
-  widget's **live** own-energy share ("en Own energy", de "Eigenstrom", …) deliberately
-  does not reuse the autarky titles — same ratio, but instant vs. aggregated, and the two
-  must never share one label. Such deviations are fine, but they should be a deliberate
-  choice per language, not accidental drift. Watch for small divergences (capitalization,
-  hyphenation, one-word vs two-word forms) — those are drift, not adaptation, and should
-  be fixed on either side.
+  dashboards need shorter labels ("Netz" instead of "Netzbezug") or size-adapted wording.
+  Such deviations are fine, but they should be a deliberate choice per language, not
+  accidental drift. Watch for small divergences (capitalization, hyphenation, one-word vs
+  two-word forms) — those are drift, not adaptation, and should be fixed on either side.
+  The flip side: the same quantity always gets the same term. The energy-flow widget's
+  live autarky caption reuses the household device's autarky titles verbatim ("Autarkie",
+  "Self-supply", …) — it is the same ratio (100 × (1 − grid import / consumption)),
+  instantaneous instead of energy-integrated; the live view makes the time basis implicit,
+  so no second term is invented for it.
 - **For capability values (enum states), check the SDK first** — Homey already ships
   official localized titles for every system capability in
   `node_modules/homey-lib/assets/capability/capabilities/<id>.json` (`values[].title`,

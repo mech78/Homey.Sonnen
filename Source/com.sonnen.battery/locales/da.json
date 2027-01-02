@@ -141,6 +141,6 @@
     "label_house": "Forbrug",
     "label_battery": "Batteri",
     "label_grid": "Net",
-    "self_supply": "Egen strøm"
+    "autarky": "Selvforsyning"
   }
 }

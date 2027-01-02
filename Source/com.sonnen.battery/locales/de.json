@@ -141,6 +141,6 @@
     "label_house": "Verbrauch",
     "label_battery": "Batterie",
     "label_grid": "Netz",
-    "self_supply": "Eigenstrom"
+    "autarky": "Autarkie"
   }
 }

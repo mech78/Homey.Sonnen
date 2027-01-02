@@ -256,3 +256,24 @@ describe('EnergyFlow.dotRadius', () => {
   });
 
 });
+
+describe('EnergyFlow.autarkyShare', () => {
+
+  test('same formula as the household device: 100 × (1 − grid import / consumption)', () => {
+    // 300 W of 576 W consumption drawn from the grid -> 47.916... % autarky
+    expect(EnergyFlow.autarkyShare(300, 576)).toBeCloseTo(100 - (300 / 576) * 100, 6);
+    expect(EnergyFlow.autarkyShare(0, 576)).toBe(100); // fully covered by solar/battery
+    expect(EnergyFlow.autarkyShare(576, 576)).toBe(0); // fully grid-covered
+  });
+
+  test('returns null when there is no measurable consumption', () => {
+    expect(EnergyFlow.autarkyShare(300, 0)).toBeNull();
+    expect(EnergyFlow.autarkyShare(300, -1)).toBeNull();
+  });
+
+  test('clamps to 0-100 for display (the device variant is unclamped)', () => {
+    expect(EnergyFlow.autarkyShare(700, 576)).toBe(0); // noisy grid import > consumption
+    expect(EnergyFlow.autarkyShare(-50, 576)).toBe(100); // negative noise import counts as covered
+  });
+
+});

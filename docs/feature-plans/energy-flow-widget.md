@@ -31,7 +31,7 @@ readability study, viewBox 420×340):
   the circle: icon center at **node −31** (overlay top = node −41), value baseline **−2**
   (16 px bold), label **+16** (15 px regular); canvas margins 1.75 units; viewBox 420×340,
   widget height "81%". The battery node's label reads "**n % Battery**" (localized), the
-  household node's own-energy share renders as a caption **below the household ring**
+  household node's live autarky share renders as a caption **below the household ring**
   (left-aligned to the card edge, x=8, y=244) with a ~5.75-unit gap.
 - **Exactly 3 lanes per device**, even 12 px spacing — modeled as **6 edges**:
   - middle lanes are **straight through-lines**: solar↔grid (vertical x=210),
@@ -116,7 +116,7 @@ circle fills, rAF loop, dot pool per lane ≥ stream slots.
 | `widgets/sonnen-energy-flow/public/*.svg` | the 4 node icons copied from existing widget assets |
 | `widgets/sonnen-energy-flow/preview-{light,dark}.png` | dedicated App Store previews per §1.10 (1024×1024 transparent, simplified shapes, no text) — generator: `docs/feature-plans/energy-flow-widget-mockups/generate-widget-previews.py` |
 | `domain/EnergyFlow.ts` + `tests/EnergyFlow.test.ts` | allocation + speed mapping, jest cases: day surplus (3 flows), evening discharge, night import, TOU grid charge, discharge split (3 flows), full export, threshold edges, export capping, conflict resolution, fallback limits, clamps |
-| `locales/{en,nl,de,da,sv}.json` | new keys: node labels, own-energy line, widget name/description, settings labels — identical key sets in all 5 files |
+| `locales/{en,nl,de,da,sv}.json` | new keys: node labels, autarky line, widget name/description, settings labels — identical key sets in all 5 files |
 | `widgets/sonnen-batterie/public/index.html` | **bugfix**: replace one-shot `setTimeout` with `setInterval` (30 s) so the stats widget refreshes continuously |
 
 ### Decisions locked in for the build phase
@@ -143,13 +143,15 @@ circle fills, rAF loop, dot pool per lane ≥ stream slots.
 | household | Verbrauch | Consumption | Verbruik | Forbrug | Förbrukning |
 | battery | Batterie | Battery | Batterij | Batteri | Batteri |
 | grid | Netz | Grid | Net | Net | Nät |
-| self_supply | Eigenstrom | Own energy | Eigen stroom | Egen strøm | Egen el |
+| autarky | Autarkie | Self-supply | Autarkie | Selvforsyning | Egenförsörjning |
 
-(The "own energy" family names the **live** share of consumption covered by solar and battery —
-en "Own energy", de "Eigenstrom" (matching the other sonnen app's live display) — and is
-deliberately distinct from the long-term autarky capability ("Autarkie"/"Self-supply"/…),
-which stays out of the widget. The en autarky title was renamed "Selfsupply" → "Self-supply"
-(spelling fix) in v3.1.2.)
+(The caption reuses the household device's autarky titles verbatim — it is the **same
+quantity** as the daily `autarky_capability`, `100 × (1 − grid import / consumption)`,
+computed instantaneously from the grid import instead of energy-integrated over the day.
+The live view makes the time basis implicit, so no second term is invented. Battery
+coverage counts as grid-independent on both sides regardless of how the battery was
+charged. The en autarky title was renamed "Selfsupply" → "Self-supply" (spelling fix)
+in v3.1.2.)
 
 No charging-state words needed (SoC % only).
 

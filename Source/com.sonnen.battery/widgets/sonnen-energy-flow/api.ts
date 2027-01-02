@@ -48,10 +48,11 @@ export interface WidgetFlowData {
   nodes: WidgetNodeValues;
   flows: FlowAllocation;
   /**
-   * Live own-energy share of the current household consumption in percent
-   * ("Own energy"), or `null` when there is no measurable consumption.
+   * Live autarky share of the current household consumption in percent
+   * ("Autarkie"/"Self-supply"/… — same term as the household device's daily
+   * capability), or `null` when there is no measurable consumption.
    */
-  selfSupplyPercent: number | null;
+  autarkyPercent: number | null;
   /** Reference power for the "speed by power" style (see EnergyFlow.speedReference). */
   referenceW: number;
   /** Where the reference came from ('site' | 'inverter' | fallback), for diagnostics. */
@@ -112,7 +113,7 @@ module.exports = {
       return {
         nodes,
         flows,
-        selfSupplyPercent: EnergyFlow.selfSupplyShare(flows, nodes.consumptionW ?? 0),
+        autarkyPercent: EnergyFlow.autarkyShare(nodes.gridImportW ?? 0, nodes.consumptionW ?? 0),
         referenceW,
         referenceSource,
       };
@@ -128,7 +129,7 @@ module.exports = {
           batteryChargeW: 0,
           batteryDischargeW: 0,
         }),
-        selfSupplyPercent: null,
+        autarkyPercent: null,
         referenceW: EnergyFlow.speedReference(null),
         referenceSource: 'fallback',
       };

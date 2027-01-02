@@ -68,8 +68,8 @@ describe('Energy flow widget data API (master-only)', () => {
     expect(data.nodes.batteryChargeW).toBe(1000);
     expect(data.nodes.batteryDischargeW).toBe(0);
     expect(data.nodes.socPercent).toBe(38);
-    // live self-supply share: (576 solar-house + 0 battery-house) / 576 consumption
-    expect(data.selfSupplyPercent).toBe(100);
+    // live autarky share: 100 × (1 − 0 W grid import / 576 W consumption)
+    expect(data.autarkyPercent).toBe(100);
     expect(data.flows['solar-house']).toBe(576);
     expect(data.flows['solar-battery']).toBe(1000);
     expect(data.flows['solar-grid']).toBe(71);
@@ -106,7 +106,7 @@ describe('Energy flow widget data API (master-only)', () => {
     expect(data.nodes.gridImportW).toBeNull();
     expect(data.nodes.gridExportW).toBeNull();
     expect(data.nodes.autarkyPercent).toBeUndefined();
-    expect(data.selfSupplyPercent).toBeNull();
+    expect(data.autarkyPercent).toBeNull();
     expect(data.referenceW).toBe(4600);
     expect(data.referenceSource).toBe('fallback');
   });
@@ -119,7 +119,7 @@ describe('Energy flow widget data API (master-only)', () => {
     const data: WidgetFlowData = await getEnergyFlowWidgetData({ homey: throwing });
     expect(data.nodes.productionW).toBeNull();
     expect(data.nodes.socPercent).toBeNull();
-    expect(data.selfSupplyPercent).toBeNull();
+    expect(data.autarkyPercent).toBeNull();
     expect(data.referenceSource).toBe('fallback');
     expect(Object.values(data.flows).every((w) => w === 0)).toBe(true);
   });
