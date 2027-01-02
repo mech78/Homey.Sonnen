@@ -193,19 +193,23 @@ The app is localized in **5 languages: en, nl, de, da, sv**. When adding any use
 
 ### Wording consistency (capability titles vs. app texts)
 The capability titles in `.homeycompose/capabilities/*.json` are the app's canonical
-terminology (e.g. de/nl "Autarkie", en "Selfsupply" for the autarky capability — **not**
-"Eigenstrom"/"Self-supply"). When adding a new feature (widget, flow card, settings page,
-insights label) that surfaces an existing concept:
+terminology (e.g. de/nl "Autarkie", en "Self-supply" for the autarky capability — the en
+spelling "Selfsupply" was fixed in v3.1.2). When adding a new feature (widget, flow card,
+settings page, insights label) that surfaces an existing concept:
 
 - **Consider reusing the capability's exact wording first** — copy the title strings
   verbatim into the feature's locale keys, so the same concept never gets two different
   names in one app. When in doubt, check the existing titles with
   `jq -c '.title' .homeycompose/capabilities/*.json`.
 - **A different term is acceptable when a concrete need overrules it** — e.g. widget
-  dashboards need shorter labels ("Netz" instead of "Netzbezug") or size-adapted wording.
-  Such deviations are fine, but they should be a deliberate choice per language, not
-  accidental drift. Watch for small divergences (capitalization, hyphenation, one-word vs
-  two-word forms) — those are drift, not adaptation, and should be fixed on either side.
+  dashboards need shorter labels ("Netz" instead of "Netzbezug") or size-adapted wording,
+  or a genuinely distinct concept must not borrow an existing name: the energy-flow
+  widget's **live** own-energy share ("en Own energy", de "Eigenstrom", …) deliberately
+  does not reuse the autarky titles — same ratio, but instant vs. aggregated, and the two
+  must never share one label. Such deviations are fine, but they should be a deliberate
+  choice per language, not accidental drift. Watch for small divergences (capitalization,
+  hyphenation, one-word vs two-word forms) — those are drift, not adaptation, and should
+  be fixed on either side.
 - **For capability values (enum states), check the SDK first** — Homey already ships
   official localized titles for every system capability in
   `node_modules/homey-lib/assets/capability/capabilities/<id>.json` (`values[].title`,

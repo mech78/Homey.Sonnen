@@ -18,7 +18,7 @@ battery device does the polling, the meter devices follow along:
 - **sonnenBatterie Grid** — grid feed-in and consumption: current, daily, peak
   and cumulative values.
 - **sonnenBatterie Household** — household consumption: current, daily, peak and
-  cumulative values, plus selfsupply.
+  cumulative values, plus Self-supply.
 - **sonnenBatterie Solar Panel** — solar production: current, daily, peak and
   cumulative values, plus self-consumption.
 

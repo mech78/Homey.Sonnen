@@ -175,13 +175,17 @@ export class EnergyFlow {
   }
 
   /**
-   * Live self-supply share of the current household consumption in percent:
+   * Live own-energy share of the current household consumption in percent:
    * which share is supplied by solar and battery right now (vs. the grid).
    *
    * Returns `null` when there is no measurable consumption (<= 0) — the
    * share is undefined there, never 0 or 100, and the widget renders
-   * "- % Self-supply" to avoid flickering. Division by zero is impossible:
+   * "- % Own energy" to avoid flickering. Division by zero is impossible:
    * the denominator is checked before the division.
+   *
+   * Deliberately a different term than the long-term autarky capability
+   * ("Self-supply"/"Autarkie"/…): same ratio, but instant vs. aggregated —
+   * the two must never share one label.
    */
   public static selfSupplyShare(
     flows: Pick<FlowAllocation, 'solar-house' | 'battery-house'>,

@@ -48,8 +48,8 @@ export interface WidgetFlowData {
   nodes: WidgetNodeValues;
   flows: FlowAllocation;
   /**
-   * Live self-supply share of the current household consumption in percent
-   * ("Self-supply"), or `null` when there is no measurable consumption.
+   * Live own-energy share of the current household consumption in percent
+   * ("Own energy"), or `null` when there is no measurable consumption.
    */
   selfSupplyPercent: number | null;
   /** Reference power for the "speed by power" style (see EnergyFlow.speedReference). */

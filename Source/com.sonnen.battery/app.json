@@ -2224,7 +2224,7 @@
     "autarky_capability": {
       "type": "number",
       "title": {
-        "en": "Selfsupply",
+        "en": "Self-supply",
         "da": "Selvforsyning",
         "de": "Autarkie",
         "nl": "Autarkie",

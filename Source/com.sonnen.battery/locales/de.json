@@ -64,7 +64,7 @@
     "error": "Fehler"
   },
   "widget": {
-    "production": "Produktion",
+    "production": "Erzeugung",
     "consumption": "Verbrauch",
     "fromBattery": "Batterie",
     "fromGrid": "Netz",

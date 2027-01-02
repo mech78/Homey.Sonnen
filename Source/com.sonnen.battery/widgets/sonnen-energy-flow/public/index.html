@@ -19,7 +19,7 @@
       --flow-battery: #57a639;
       --flow-house: #2b7de9;
       --flow-grid: #7d8aa0;
-      --flow-sub-size: 15px;   /* sub-labels and the self-supply line share one size */
+      --flow-sub-size: 15px;   /* sub-labels and the own-energy line share one size */
     }
 
     body.homey-dark-mode {
@@ -376,8 +376,8 @@
         const gridUnknown = missing(nodes.gridImportW) && missing(nodes.gridExportW);
         setNodeText('grid', gridUnknown ? fmtW(null) : fmtW(gridIn || gridOut || 0), Homey.__('energyflow.label_grid'));
 
-        // the live self-supply share: null (no measurable consumption)
-        // renders as "- % Self-supply" to avoid flickering
+        // the live own-energy share: null (no measurable consumption)
+        // renders as "- % Own energy" to avoid flickering
         const selfSupply = missing(data.selfSupplyPercent) ? null : data.selfSupplyPercent;
         document.getElementById('selfSupplyText').textContent =
           (selfSupply === null ? '-' : Math.round(selfSupply)) + ' % ' + Homey.__('energyflow.self_supply');
