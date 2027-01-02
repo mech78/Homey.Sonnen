@@ -1,5 +1,5 @@
 /**
- * Pure energy-flow logic for the "Sonnen Energiefluss" dashboard widget.
+ * Pure energy-flow logic for the "Sonnen Energy Flow" dashboard widget.
  *
  * The device capabilities only provide per-node power totals (production,
  * consumption, grid import/export, battery charge/discharge). The widget's

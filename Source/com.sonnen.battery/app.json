@@ -2027,7 +2027,7 @@
       },
       "id": "sonnen-batterie"
     },
-    "sonnen-energiefluss": {
+    "sonnen-energy-flow": {
       "name": {
         "en": "Sonnen Energy Flow",
         "de": "Sonnen Energiefluss",
@@ -2212,12 +2212,12 @@
         }
       ],
       "api": {
-        "getEnergieflussWidgetData": {
+        "getEnergyFlowWidgetData": {
           "method": "GET",
-          "path": "/energiefluss-widget-data"
+          "path": "/energy-flow-widget-data"
         }
       },
-      "id": "sonnen-energiefluss"
+      "id": "sonnen-energy-flow"
     }
   },
   "capabilities": {

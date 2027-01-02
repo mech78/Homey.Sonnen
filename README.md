@@ -26,7 +26,7 @@ battery device does the polling, the meter devices follow along:
 
 - **Sonnen Batterie** — compact key stats: production, consumption, battery
   power/SoC and grid values at a glance.
-- **Sonnen Energiefluss** — animated energy flow between solar panel, household,
+- **Sonnen Energy Flow** — animated energy flow between solar panel, household,
   battery and grid on a central bus. Concurrent flows are rendered individually
   with their real directions (e.g. solar→battery while battery→household), with
   moving dots whose speed or size reflects the actual power. Adjustable

@@ -1,7 +1,7 @@
 # Energy-flow widget mockups (v5–v7)
 
 Interactive HTML mockups that served as the validated design reference for the
-"Sonnen Energiefluss" widget — see the feature plan in
+"Sonnen Energy Flow" widget — see the feature plan in
 [`docs/feature-plans/energy-flow-widget.md`](../energy-flow-widget.md).
 
 These files are **documentation only** and are deliberately kept outside
@@ -37,13 +37,13 @@ python3 -m http.server 8777
 
 Earlier design iterations (layout baseline, per-flow lane experiments v2–v4) were
 used during design but are not kept here; `v5`/`v6` are the approved reference
-implementations to port into `widgets/sonnen-energiefluss/public/index.html`,
+implementations to port into `widgets/sonnen-energy-flow/public/index.html`,
 and `v7` is the readability study whose final state (preset K, both geometry
 toggles) was applied to the widget afterwards — in the shipped widget the
 self-supply line is 15 px, sharing the sub-label size variable (the daily Autarkie stays out of the widget).
 
 `generate-widget-previews.py` regenerates the widget's App Store preview images
-(`widgets/sonnen-energiefluss/preview-{light,dark}.png`) per the App Store
+(`widgets/sonnen-energy-flow/preview-{light,dark}.png`) per the App Store
 guidelines §1.10 (1024×1024, transparent, simplified shapes, no text — grey
 placeholder pills instead). Requires Python packages `cairosvg` and `Pillow`
 (`pip install cairosvg Pillow`). Note: the previews depict the *simplified*

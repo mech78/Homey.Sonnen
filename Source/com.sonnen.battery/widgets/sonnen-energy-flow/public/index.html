@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8">
-  <title>Sonnen Energiefluss</title>
+  <title>Sonnen Energy Flow</title>
   <style>
     /*
      * Animated energy-flow visualization (port of the validated mockups
@@ -423,11 +423,11 @@
       // ------------------------------------------------------------ data
       function applyData() {
         if (!Homey) return Promise.resolve();
-        return Homey.api('GET', '/energiefluss-widget-data').then(function (payload) {
+        return Homey.api('GET', '/energy-flow-widget-data').then(function (payload) {
           data = payload;
           render();
         }).catch(function (error) {
-          console.error('Energiefluss widget: api error', error);
+          console.error('Energy flow widget: api error', error);
         });
       }
 

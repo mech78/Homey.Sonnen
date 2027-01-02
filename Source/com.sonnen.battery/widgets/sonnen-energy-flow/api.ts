@@ -1,7 +1,7 @@
 import { EnergyFlow, FlowAllocation, PowerLimitsLike } from '../../domain/EnergyFlow';
 
 /**
- * Data source for the "Sonnen Energiefluss" widget.
+ * Data source for the "Sonnen Energy Flow" widget.
  *
  * Everything comes from the master battery device: SoC and battery
  * charge/discharge from its device state, production/consumption/grid
@@ -67,7 +67,7 @@ function stateNumber(state: Record<string, unknown>, capability: string): number
 }
 
 module.exports = {
-  async getEnergieflussWidgetData({ homey }: { homey: HomeyLike }): Promise<WidgetFlowData> {
+  async getEnergyFlowWidgetData({ homey }: { homey: HomeyLike }): Promise<WidgetFlowData> {
     const nodes: WidgetNodeValues = {
       productionW: null,
       consumptionW: null,
@@ -117,7 +117,7 @@ module.exports = {
         referenceSource,
       };
     } catch (error) {
-      homey.log('Energiefluss widget: error collecting widget data', error);
+      homey.log('Energy flow widget: error collecting widget data', error);
       return {
         nodes,
         flows: EnergyFlow.allocate({

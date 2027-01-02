@@ -1,4 +1,4 @@
-# Feature plan: "Sonnen Energiefluss" — animated energy-flow widget
+# Feature plan: "Sonnen Energy Flow" — animated energy-flow widget
 
 Status: **Spec agreed, mockup validated** · Mockups: `docs/feature-plans/energy-flow-widget-mockups/`
 (`v6-absolute-speed.html` and `v5-dot-size.html` are the approved reference implementations) · 2027-01-01
@@ -110,11 +110,11 @@ circle fills, rAF loop, dot pool per lane ≥ stream slots.
 
 | file | content |
 |---|---|
-| `widgets/sonnen-energiefluss/widget.compose.json` | name ("Sonnen Energiefluss"/"Sonnen Energy Flow"/…), height **"81%"** (aspect-ratio: final canvas 420×340 — proportions hold on phone/tablet/orientation changes), settings all dropdowns (style, threshold 5/10/20/35/50 W default 10, speed multiplier 0.5×/1×/1.5×/2×), api `GET /energiefluss-widget-data` |
-| `widgets/sonnen-energiefluss/api.ts` | returns node values (incl. nullable grid export), allocated per-edge flows, inverter-max reference (from the app-level `sonnenLimitsUpdate` bus cache, fallback 4600 W) |
-| `widgets/sonnen-energiefluss/public/index.html` | SVG renderer, ports mockup v5/v6 logic (geometry table §2, stream engine §4, chord-based auto-fit, i18n); node icons as %-positioned CSS-mask overlays over the SVG |
-| `widgets/sonnen-energiefluss/public/*.svg` | the 4 node icons copied from existing widget assets |
-| `widgets/sonnen-energiefluss/preview-{light,dark}.png` | dedicated App Store previews per §1.10 (1024×1024 transparent, simplified shapes, no text) — generator: `docs/feature-plans/energy-flow-widget-mockups/generate-widget-previews.py` |
+| `widgets/sonnen-energy-flow/widget.compose.json` | name ("Sonnen Energiefluss"/"Sonnen Energy Flow"/…), height **"81%"** (aspect-ratio: final canvas 420×340 — proportions hold on phone/tablet/orientation changes), settings all dropdowns (style, threshold 5/10/20/35/50 W default 10, speed multiplier 0.5×/1×/1.5×/2×), api `GET /energy-flow-widget-data` |
+| `widgets/sonnen-energy-flow/api.ts` | returns node values (incl. nullable grid export), allocated per-edge flows, inverter-max reference (from the app-level `sonnenLimitsUpdate` bus cache, fallback 4600 W) |
+| `widgets/sonnen-energy-flow/public/index.html` | SVG renderer, ports mockup v5/v6 logic (geometry table §2, stream engine §4, chord-based auto-fit, i18n); node icons as %-positioned CSS-mask overlays over the SVG |
+| `widgets/sonnen-energy-flow/public/*.svg` | the 4 node icons copied from existing widget assets |
+| `widgets/sonnen-energy-flow/preview-{light,dark}.png` | dedicated App Store previews per §1.10 (1024×1024 transparent, simplified shapes, no text) — generator: `docs/feature-plans/energy-flow-widget-mockups/generate-widget-previews.py` |
 | `domain/EnergyFlow.ts` + `tests/EnergyFlow.test.ts` | allocation + speed mapping, jest cases: day surplus (3 flows), evening discharge, night import, TOU grid charge, discharge split (3 flows), full export, threshold edges, export capping, conflict resolution, fallback limits, clamps |
 | `locales/{en,nl,de,da,sv}.json` | new keys: node labels, self-supply line, widget name/description, settings labels — identical key sets in all 5 files |
 | `widgets/sonnen-batterie/public/index.html` | **bugfix**: replace one-shot `setTimeout` with `setInterval` (30 s) so the stats widget refreshes continuously |
