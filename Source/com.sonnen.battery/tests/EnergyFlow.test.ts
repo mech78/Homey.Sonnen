@@ -271,7 +271,7 @@ describe('EnergyFlow.autarkyShare', () => {
     expect(EnergyFlow.autarkyShare(300, -1)).toBeNull();
   });
 
-  test('clamps to 0-100 for display (the device variant is unclamped)', () => {
+  test('clamps to 0-100 like the device variant (shared SonnenMeterDevice helper)', () => {
     expect(EnergyFlow.autarkyShare(700, 576)).toBe(0); // noisy grid import > consumption
     expect(EnergyFlow.autarkyShare(-50, 576)).toBe(100); // negative noise import counts as covered
   });

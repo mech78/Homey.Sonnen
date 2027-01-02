@@ -188,8 +188,9 @@ export class EnergyFlow {
    *
    * Returns `null` when there is no measurable consumption (<= 0) — the
    * share is undefined there, never 0 or 100, and the widget renders
-   * "- % <term>" to avoid flickering. The result is clamped to 0-100 for
-   * display (the device variant is unclamped).
+   * "- % <term>" to avoid flickering. Both variants clamp to 0-100: this
+   * one for display, the device variant via the shared
+   * `SonnenMeterDevice.remainingPercentage` helper.
    */
   public static autarkyShare(
     gridImportW: number,
