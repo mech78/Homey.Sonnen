@@ -141,6 +141,6 @@
     "label_house": "Verbruik",
     "label_battery": "Batterij",
     "label_grid": "Net",
-    "self_supply": "Eigen stroom"
+    "autarky": "Autarkie"
   }
 }

@@ -1,7 +1,8 @@
 import { EnergyFlow, FlowAllocation, PowerLimitsLike } from '../../domain/EnergyFlow';
+import { FlowSnapshot } from '../../domain/BatteryFlowSnapshot';
 
 /**
- * Data source for the "Sonnen Energiefluss" widget.
+ * Data source for the "Sonnen Energy Flow" widget.
  *
  * Everything comes from the master battery device: SoC and battery
  * charge/discharge from its device state, production/consumption/grid
@@ -23,15 +24,8 @@ interface HomeyLike {
   drivers: { getDrivers: () => Record<string, DriverLike | undefined> };
   app?: {
     getFlowLimits?: () => PowerLimitsLike | null;
-    getFlowSnapshot?: () => FlowSnapshotLike | null;
+    getFlowSnapshot?: () => FlowSnapshot | null;
   };
-}
-
-interface FlowSnapshotLike {
-  productionW: number;
-  consumptionW: number;
-  gridImportW: number;
-  gridExportW: number;
 }
 
 export interface WidgetNodeValues {
@@ -48,10 +42,11 @@ export interface WidgetFlowData {
   nodes: WidgetNodeValues;
   flows: FlowAllocation;
   /**
-   * Live self-supply share of the current household consumption in percent
-   * ("Self-supply"), or `null` when there is no measurable consumption.
+   * Live autarky share of the current household consumption in percent
+   * ("Autarkie"/"Self-supply"/… — same term as the household device's daily
+   * capability), or `null` when there is no measurable consumption.
    */
-  selfSupplyPercent: number | null;
+  autarkyPercent: number | null;
   /** Reference power for the "speed by power" style (see EnergyFlow.speedReference). */
   referenceW: number;
   /** Where the reference came from ('site' | 'inverter' | fallback), for diagnostics. */
@@ -67,7 +62,7 @@ function stateNumber(state: Record<string, unknown>, capability: string): number
 }
 
 module.exports = {
-  async getEnergieflussWidgetData({ homey }: { homey: HomeyLike }): Promise<WidgetFlowData> {
+  async getEnergyFlowWidgetData({ homey }: { homey: HomeyLike }): Promise<WidgetFlowData> {
     const nodes: WidgetNodeValues = {
       productionW: null,
       consumptionW: null,
@@ -112,12 +107,12 @@ module.exports = {
       return {
         nodes,
         flows,
-        selfSupplyPercent: EnergyFlow.selfSupplyShare(flows, nodes.consumptionW ?? 0),
+        autarkyPercent: EnergyFlow.autarkyShare(nodes.gridImportW ?? 0, nodes.consumptionW ?? 0),
         referenceW,
         referenceSource,
       };
     } catch (error) {
-      homey.log('Energiefluss widget: error collecting widget data', error);
+      homey.log('Energy flow widget: error collecting widget data', error);
       return {
         nodes,
         flows: EnergyFlow.allocate({
@@ -128,7 +123,7 @@ module.exports = {
           batteryChargeW: 0,
           batteryDischargeW: 0,
         }),
-        selfSupplyPercent: null,
+        autarkyPercent: null,
         referenceW: EnergyFlow.speedReference(null),
         referenceSource: 'fallback',
       };

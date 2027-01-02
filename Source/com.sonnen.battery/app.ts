@@ -2,7 +2,8 @@ import Homey from 'homey';
 import { initialize } from './lib/LocalizationService';
 import { PowerLimits } from './domain/TargetPowerLimits';
 import { SonnenState } from './domain/SonnenState';
-import { BatteryFlowSnapshot, FlowSnapshot, StatusJson } from './domain/BatteryFlowSnapshot';
+import { SonnenStatusJson } from './domain/SonnenStatus';
+import { BatteryFlowSnapshot, FlowSnapshot } from './domain/BatteryFlowSnapshot';
 
 module.exports = class BatteryApp extends Homey.App {
 
@@ -51,7 +52,7 @@ module.exports = class BatteryApp extends Homey.App {
    */
   private flowSnapshot: FlowSnapshot | null = null;
 
-  private onBatterieUpdate = (_currentState: SonnenState, statusJson: StatusJson): void => {
+  private onBatterieUpdate = (_currentState: SonnenState, statusJson: SonnenStatusJson): void => {
     this.flowSnapshot = BatteryFlowSnapshot.extract(statusJson);
   };
 

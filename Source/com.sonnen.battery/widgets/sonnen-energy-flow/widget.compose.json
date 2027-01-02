@@ -102,9 +102,9 @@
     }
   ],
   "api": {
-    "getEnergieflussWidgetData": {
+    "getEnergyFlowWidgetData": {
       "method": "GET",
-      "path": "/energiefluss-widget-data"
+      "path": "/energy-flow-widget-data"
     }
   }
 }

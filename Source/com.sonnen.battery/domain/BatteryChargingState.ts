@@ -7,12 +7,7 @@
  * is kept as-is — if the API reports a wattage, the app trusts it.
  */
 
-export interface BatteryStatusJson {
-  BatteryCharging?: boolean | null;
-  BatteryDischarging?: boolean | null;
-  Pac_total_W?: number | string | null;
-  [key: string]: unknown;
-}
+import { SonnenStatusJson } from './SonnenStatus';
 
 export type ChargingState = 'charging' | 'discharging' | 'idle';
 
@@ -30,7 +25,7 @@ export interface BatteryPower {
 
 export class BatteryChargingStateClassifier {
 
-  public static classify(statusJson: BatteryStatusJson): ChargingState {
+  public static classify(statusJson: SonnenStatusJson): ChargingState {
     if (statusJson.BatteryCharging === true) {
       return 'charging';
     }
@@ -48,7 +43,7 @@ export class BatteryChargingStateClassifier {
    * - idle -> both direction capabilities 0 (nothing flows), while
    *   `measure_power` keeps the raw inverted reading
    */
-  public static batteryPower(statusJson: BatteryStatusJson): BatteryPower {
+  public static batteryPower(statusJson: SonnenStatusJson): BatteryPower {
     const state = this.classify(statusJson);
     const pacTotalW = this.number(statusJson.Pac_total_W);
     const measurePowerW = -1 * pacTotalW; // Homey Energy convention: positive = charging

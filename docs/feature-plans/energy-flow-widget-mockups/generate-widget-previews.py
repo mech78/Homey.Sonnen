@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Generates the Homey widget preview images (preview-light.png / preview-dark.png)
-for the "Sonnen Energiefluss" widget per the App Store guidelines (§1.10):
+for the "Sonnen Energy Flow" widget per the App Store guidelines (§1.10):
 
 - 1024x1024, transparent background
 - simplified representation: no text (grey placeholder pills instead),
@@ -20,8 +20,8 @@ from PIL import Image, ImageDraw, ImageFilter
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 APP = os.path.join(REPO, "Source", "com.sonnen.battery")
-ICONS = os.path.join(APP, "widgets", "sonnen-energiefluss", "public")
-OUT = os.path.join(APP, "widgets", "sonnen-energiefluss")
+ICONS = os.path.join(APP, "widgets", "sonnen-energy-flow", "public")
+OUT = os.path.join(APP, "widgets", "sonnen-energy-flow")
 
 SIZE = 1024
 CARD = (82, 132, 942, 908)          # widget-shaped card (aspect ~86%)

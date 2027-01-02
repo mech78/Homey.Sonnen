@@ -3,6 +3,7 @@ const deviceModule = require('../drivers/sonnenbatterie_ems/device');
 const EmsControlDevice = (deviceModule.SonnenEmsControlDevice ?? deviceModule) as unknown as {
   prototype: object;
 };
+const { SiteLimitsCache } = require('../lib/SiteLimitsCache');
 
 // The harness deliberately treats the device as a loose bag of members:
 // methods are taken from the prototype and collaborators are stubbed on it.
@@ -19,6 +20,7 @@ function createDevice(capabilities: Record<string, unknown> = {}): AnyDevice {
   device.log = jest.fn();
   device.error = jest.fn();
   device.getCapabilityValue = jest.fn((capability: string) => capabilities[capability] ?? null);
+  device.hasCapability = jest.fn(() => true);
   device.setCapabilityValue = jest.fn(async (capability: string, value: unknown) => {
     capabilities[capability] = value;
   });
@@ -36,8 +38,7 @@ function createDevice(capabilities: Record<string, unknown> = {}): AnyDevice {
     getSiteLimits: jest.fn(async () => ({})),
     getConfigurations: jest.fn(async () => ({ IC_InverterMaxPower_w: '4600' })),
   };
-  device.siteLimitsCache = null;
-  device.siteLimitsCacheTtlMillis = 60 * 60 * 1000;
+  device.siteLimitsCache = new SiteLimitsCache(() => device.client.getSiteLimits(), 60 * 60 * 1000);
   device.controlQueueWorker = Promise.resolve();
   device.targetPowerModeState = null;
   device.targetPowerState = null;
@@ -236,7 +237,7 @@ describe('SonnenEmsControlDevice target power handling', () => {
 
   it('falls back to the inverter power limit when site limits are unavailable', async () => {
     const device = createDevice();
-    device.siteLimitsCache = { data: null, fetchedAt: Date.now() }; // older system: endpoint unsupported / empty
+    device.siteLimitsCache.prime(null, Date.now()); // older system: endpoint unsupported / empty
 
     await device.refreshPowerLimits();
 
@@ -305,6 +306,8 @@ describe('SonnenEmsControlDevice standalone mirror surface', () => {
     const statusJson: Record<string, unknown> = {
       USOC: 66,
       Pac_total_W: -2500, // battery takes power: charging
+      BatteryCharging: true,
+      BatteryDischarging: false,
     };
     return [currentState, statusJson];
   }
@@ -326,6 +329,8 @@ describe('SonnenEmsControlDevice standalone mirror surface', () => {
     const device = createDevice();
     const [currentState, statusJson] = mirrorPayload();
     statusJson.Pac_total_W = 3000; // battery feeds the home
+    statusJson.BatteryCharging = false;
+    statusJson.BatteryDischarging = true;
 
     await device.handleBatteryUpdateEvent(currentState, statusJson);
 
@@ -337,6 +342,23 @@ describe('SonnenEmsControlDevice standalone mirror surface', () => {
     const device = createDevice();
     const [currentState, statusJson] = mirrorPayload();
     statusJson.Pac_total_W = 0;
+    statusJson.BatteryCharging = false;
+    statusJson.BatteryDischarging = false;
+
+    await device.handleBatteryUpdateEvent(currentState, statusJson);
+
+    expect(device.setCapabilityValue).toHaveBeenCalledWith('measure_power', -0); // -Pac_total_W, same expression as the master
+    expect(device.setCapabilityValue).toHaveBeenCalledWith('battery_charging_state', 'idle');
+  });
+
+  it('mirrors idle from the flags despite ±1 W quantization noise on the Pac sign', async () => {
+    const device = createDevice();
+    const [currentState, statusJson] = mirrorPayload();
+    // Idle battery with quantization noise: the sign logic would misreport
+    // this as charging/discharging — the flags are the only state signal.
+    statusJson.Pac_total_W = 1;
+    statusJson.BatteryCharging = false;
+    statusJson.BatteryDischarging = false;
 
     await device.handleBatteryUpdateEvent(currentState, statusJson);
 
@@ -352,7 +374,14 @@ describe('SonnenEmsControlDevice standalone mirror surface', () => {
 
     await device.handleBatteryUpdateEvent(currentState, statusJson);
 
-    expect(device.setCapabilityValue).not.toHaveBeenCalled();
+    // Numeric mirrors are skipped; the charging state still follows the flags
+    // (this payload carries BatteryCharging: true, so it stays 'charging').
+    const writtenCapabilities = (device.setCapabilityValue as jest.Mock).mock.calls.map((call) => call[0]);
+    expect(writtenCapabilities).not.toContain('measure_battery');
+    expect(writtenCapabilities).not.toContain('measure_power');
+    expect(writtenCapabilities).not.toContain('meter_power.charged');
+    expect(writtenCapabilities).not.toContain('meter_power.discharged');
+    expect(device.setCapabilityValue).toHaveBeenCalledWith('battery_charging_state', 'charging');
   });
 
   it('ignores non-object payloads entirely', async () => {

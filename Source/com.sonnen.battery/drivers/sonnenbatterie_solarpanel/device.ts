@@ -1,51 +1,36 @@
-import { SonnenDevice } from '../../lib/SonnenDevice';
+import { SonnenMeterDevice } from '../../lib/SonnenMeterDevice';
 import { SonnenState } from '../../domain/SonnenState';
+import { SonnenStatusJson } from '../../domain/SonnenStatus';
 
-module.exports = class SolarPanelDevice extends SonnenDevice {
+module.exports = class SolarPanelDevice extends SonnenMeterDevice {
 
-  private readonly handleUpdateEvent = (currentState: any, statusJson: any): void => {
-    this.log("Received event data update");
-    if (this.isDebugMode()) {
-      this.log("Received currentState: " + (currentState as SonnenState).toLog());
-      this.log("Received statusJson:   " + JSON.stringify(statusJson, null, 2));
+  protected handleBatteryUpdateEvent(currentState: SonnenState, statusJson: SonnenStatusJson): void {
+    const productionW = Number(statusJson.Production_W ?? 0);
+
+    this.setCapabilityValueSafe('measure_power', productionW);
+
+    this.setCapabilityValueSafe('production_current_capability', productionW);
+    this.setCapabilityValueSafe('production_daily_capability', currentState.totalDailyProduction_Wh / 1000);
+    this.setCapabilityValueSafe('production_total_capability', currentState.totalProduction_Wh / 1000);
+    this.setCapabilityValueSafe('meter_power', currentState.totalProduction_Wh / 1000);
+    this.setCapabilityValueSafe('production_today_max_capability', currentState.todayMaxProduction_Wh);
+
+    // Guarded against division by zero: right after midnight the daily
+    // counters are 0, so the quotient would be 0/0 = NaN. Skip the write and
+    // keep the last known good value until the first real sample arrives.
+    const percentageSelfConsumption = SonnenMeterDevice.remainingPercentage(
+      currentState.totalDailyGridFeedIn_Wh,
+      currentState.totalDailyProduction_Wh,
+    );
+    if (percentageSelfConsumption !== null) {
+      this.setCapabilityValueSafe('self_consumption_capability', percentageSelfConsumption);
     }
-
-    this.setCapabilityValue('measure_power', statusJson.Production_W);
-    
-    this.setCapabilityValue('production_current_capability', statusJson.Production_W);
-    this.setCapabilityValue('production_daily_capability', currentState.totalDailyProduction_Wh / 1000);
-    this.setCapabilityValue('production_total_capability', currentState.totalProduction_Wh / 1000);
-    this.setCapabilityValue('meter_power', currentState.totalProduction_Wh / 1000);
-    this.setCapabilityValue('production_today_max_capability', currentState.todayMaxProduction_Wh);
-
-    const percentageGridFeedIn = (currentState.totalDailyGridFeedIn_Wh / currentState.totalDailyProduction_Wh) * 100;
-    const percentageSelfConsumption = 100 - percentageGridFeedIn;
-    this.setCapabilityValue('self_consumption_capability', +percentageSelfConsumption);
   }
 
-  async onInit() {
-    this.homey.on('sonnenBatterieUpdate', this.handleUpdateEvent);
-    await this.gracefullyAddOrRemoveCapabilities();
-    super.onInit();
-  }
-
-  async onDeleted() {
-    this.homey.removeListener('sonnenBatterieUpdate', this.handleUpdateEvent);
-    super.onDeleted();
-  }
-
-  private async gracefullyAddOrRemoveCapabilities() {
-
-    const toAdd: string[] = [
-      'production_today_max_capability'
-    ];
-
-    for (const capability of toAdd) {
-      if (!this.hasCapability(capability)) {
-        await this.addCapability(capability);
-      }
-    }
-
+  protected override async gracefullyAddOrRemoveCapabilities(): Promise<void> {
+    await this.addMissingCapabilities([
+      'production_today_max_capability',
+    ]);
   }
 
 };

@@ -6,13 +6,7 @@
  * without requiring the derived meter devices to be paired.
  */
 
-/** Shape of the battery's `GET /api/v2/status` response (subset). */
-export interface StatusJson {
-  Production_W?: number | string | null;
-  Consumption_W?: number | string | null;
-  GridFeedIn_W?: number | string | null;
-  [key: string]: unknown;
-}
+import { SonnenStatusJson } from './SonnenStatus';
 
 export interface FlowSnapshot {
   /** Current PV production in watts (>= 0). */
@@ -33,7 +27,7 @@ export class BatteryFlowSnapshot {
    * the same sign convention the master device itself applies when filling
    * the grid meter capabilities.
    */
-  public static extract(statusJson: StatusJson): FlowSnapshot {
+  public static extract(statusJson: SonnenStatusJson): FlowSnapshot {
     const gridFeedInW = this.number(statusJson.GridFeedIn_W);
 
     return {

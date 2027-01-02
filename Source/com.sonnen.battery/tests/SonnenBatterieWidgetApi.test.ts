@@ -11,7 +11,6 @@ interface SnapshotSpec {
   consumptionW: number;
   gridImportW: number;
   gridExportW: number;
-  autarkyPercent: number | null;
 }
 
 function homeyWith(
@@ -46,7 +45,6 @@ const SNAPSHOT: SnapshotSpec = {
   consumptionW: 576,
   gridImportW: 300,
   gridExportW: 0,
-  autarkyPercent: 88,
 };
 
 describe('Sonnen Batterie stats widget data API (master-only)', () => {

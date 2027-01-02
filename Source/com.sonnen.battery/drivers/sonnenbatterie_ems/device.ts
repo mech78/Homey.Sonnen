@@ -9,11 +9,19 @@ import {
   TargetPowerModeValue,
 } from '../../domain/TargetPowerMode';
 import { PowerLimits, SiteLimitsResponse, TargetPowerLimits } from '../../domain/TargetPowerLimits';
+import { SiteLimitsCache } from '../../lib/SiteLimitsCache';
 
 module.exports = class SonnenEmsControlDevice extends SonnenDevice {
 
-  private siteLimitsCache: { data: SiteLimitsResponse | null; fetchedAt: number } | null = null;
-  private siteLimitsCacheTtlMillis = 60 * 60 * 1000; // 1 hour
+  // Bootstrap/ongoing resolution of the site power limits through a short-lived
+  // TTL cache (1 hour): the limits change rarely. Older systems that cannot
+  // serve the endpoint are remembered as `null` so the inverter fallback
+  // applies without re-requesting it.
+  private siteLimitsCache = new SiteLimitsCache(
+    async () => (await this.createSonnenBatterieClient().getSiteLimits()) as SiteLimitsResponse,
+    60 * 60 * 1000, // 1 hour
+    (error) => this.log('Could not read site limits, falling back to the inverter power limit', error),
+  );
 
   private controlQueueWorker: Promise<void> = Promise.resolve();
   private targetPowerModeState: TargetPowerModeValue | null = null;
@@ -268,7 +276,12 @@ module.exports = class SonnenEmsControlDevice extends SonnenDevice {
       return;
     }
     const state = currentState as Partial<SonnenState>;
-    const status = statusJson as Partial<{ USOC: unknown; Pac_total_W: unknown }>;
+    const status = statusJson as Partial<{
+      USOC: unknown;
+      Pac_total_W: unknown;
+      BatteryCharging: unknown;
+      BatteryDischarging: unknown;
+    }>;
 
     // Strict coercion: null/undefined/'' must not become 0 mirrors.
     const num = (value: unknown): number | null => {
@@ -287,9 +300,17 @@ module.exports = class SonnenEmsControlDevice extends SonnenDevice {
     const pacTotalW = num(status.Pac_total_W);
     if (pacTotalW !== null) {
       await this.setCapabilityValueSafe('measure_power', -pacTotalW);
-      const chargingState = pacTotalW < 0 ? 'charging' : pacTotalW > 0 ? 'discharging' : 'idle';
-      await this.setCapabilityValueSafe('battery_charging_state', chargingState);
     }
+
+    // Parity with the master device (v3.1.1): the state flags are the only
+    // state signal — deriving the direction from the Pac sign misreports an
+    // idle battery as charging/discharging through ±1 W quantization noise.
+    const chargingState = status.BatteryCharging === true
+      ? 'charging'
+      : status.BatteryDischarging === true
+        ? 'discharging'
+        : 'idle';
+    await this.setCapabilityValueSafe('battery_charging_state', chargingState);
 
     const chargedWh = num(state.totalToBattery_Wh);
     const dischargedWh = num(state.totalFromBattery_Wh);
@@ -364,23 +385,7 @@ module.exports = class SonnenEmsControlDevice extends SonnenDevice {
   private async refreshPowerLimits(): Promise<void> {
     try {
       const client = this.createSonnenBatterieClient();
-      const now = Date.now();
-      let siteLimits: SiteLimitsResponse | null;
-      if (this.siteLimitsCache && (now - this.siteLimitsCache.fetchedAt) < this.siteLimitsCacheTtlMillis) {
-        siteLimits = this.siteLimitsCache.data;
-      } else {
-        try {
-          const data = await client.getSiteLimits();
-          this.siteLimitsCache = { data, fetchedAt: now };
-          siteLimits = data;
-        } catch (error) {
-          // Older systems may not support the endpoint; fall back to the
-          // inverter limit below.
-          this.log('Could not read site limits, falling back to the inverter power limit', error);
-          this.siteLimitsCache = { data: null, fetchedAt: now };
-          siteLimits = null;
-        }
-      }
+      const siteLimits = await this.siteLimitsCache.get();
 
       let inverterMaxPowerW: string | number | null = null;
       try {
@@ -412,14 +417,6 @@ module.exports = class SonnenEmsControlDevice extends SonnenDevice {
       this.log('Limited target power slider range:', 'target_power', -this.powerLimits.discharge, '...', this.powerLimits.charge);
     } catch (e) {
       this.error('Failed to limit the range of "target_power"', e);
-    }
-  }
-
-  private async setCapabilityValueSafe(capability: string, value: unknown): Promise<void> {
-    try {
-      await this.setCapabilityValue(capability, value);
-    } catch (e) {
-      this.error(`Failed to set capability "${capability}" to "${value}"`, e);
     }
   }
 

@@ -1,6 +1,6 @@
-import { WidgetFlowData } from '../widgets/sonnen-energiefluss/api';
+import { WidgetFlowData } from '../widgets/sonnen-energy-flow/api';
 
-const { getEnergieflussWidgetData } = require('../widgets/sonnen-energiefluss/api');
+const { getEnergyFlowWidgetData } = require('../widgets/sonnen-energy-flow/api');
 
 interface DeviceSpec {
   [capability: string]: number | string | null;
@@ -51,10 +51,10 @@ const SNAPSHOT: SnapshotSpec = {
   gridExportW: 71,
 };
 
-describe('Energiefluss widget data API (master-only)', () => {
+describe('Energy flow widget data API (master-only)', () => {
 
   test('values come from the master state and the snapshot, never from derived devices', async () => {
-    const data: WidgetFlowData = await getEnergieflussWidgetData({
+    const data: WidgetFlowData = await getEnergyFlowWidgetData({
       homey: homeyWith(
         { measure_battery: 38, to_battery_capability: 1000, from_battery_capability: 0 },
         SNAPSHOT,
@@ -68,8 +68,8 @@ describe('Energiefluss widget data API (master-only)', () => {
     expect(data.nodes.batteryChargeW).toBe(1000);
     expect(data.nodes.batteryDischargeW).toBe(0);
     expect(data.nodes.socPercent).toBe(38);
-    // live self-supply share: (576 solar-house + 0 battery-house) / 576 consumption
-    expect(data.selfSupplyPercent).toBe(100);
+    // live autarky share: 100 × (1 − 0 W grid import / 576 W consumption)
+    expect(data.autarkyPercent).toBe(100);
     expect(data.flows['solar-house']).toBe(576);
     expect(data.flows['solar-battery']).toBe(1000);
     expect(data.flows['solar-grid']).toBe(71);
@@ -78,7 +78,7 @@ describe('Energiefluss widget data API (master-only)', () => {
   });
 
   test('no master device: battery values null, snapshot values still present (app-level cache)', async () => {
-    const data: WidgetFlowData = await getEnergieflussWidgetData({
+    const data: WidgetFlowData = await getEnergyFlowWidgetData({
       homey: homeyWith(undefined, SNAPSHOT, { charge: 4600, discharge: 4600, source: 'inverter' }),
     });
     expect(data.nodes.socPercent).toBeNull();
@@ -92,7 +92,7 @@ describe('Energiefluss widget data API (master-only)', () => {
   });
 
   test('no snapshot yet (before first poll): derived values null, battery values still present', async () => {
-    const data: WidgetFlowData = await getEnergieflussWidgetData({
+    const data: WidgetFlowData = await getEnergyFlowWidgetData({
       homey: homeyWith(
         { measure_battery: 38, to_battery_capability: 1000, from_battery_capability: 0 },
         null,
@@ -106,7 +106,7 @@ describe('Energiefluss widget data API (master-only)', () => {
     expect(data.nodes.gridImportW).toBeNull();
     expect(data.nodes.gridExportW).toBeNull();
     expect(data.nodes.autarkyPercent).toBeUndefined();
-    expect(data.selfSupplyPercent).toBeNull();
+    expect(data.autarkyPercent).toBeNull();
     expect(data.referenceW).toBe(4600);
     expect(data.referenceSource).toBe('fallback');
   });
@@ -116,10 +116,10 @@ describe('Energiefluss widget data API (master-only)', () => {
     throwing.drivers.getDrivers = () => {
       throw new Error('boom');
     };
-    const data: WidgetFlowData = await getEnergieflussWidgetData({ homey: throwing });
+    const data: WidgetFlowData = await getEnergyFlowWidgetData({ homey: throwing });
     expect(data.nodes.productionW).toBeNull();
     expect(data.nodes.socPercent).toBeNull();
-    expect(data.selfSupplyPercent).toBeNull();
+    expect(data.autarkyPercent).toBeNull();
     expect(data.referenceSource).toBe('fallback');
     expect(Object.values(data.flows).every((w) => w === 0)).toBe(true);
   });

@@ -1,6 +1,7 @@
 import Homey from 'homey';
 import { SonnenDriver } from '../../lib/SonnenDriver';
 import { throwLocalizedError, resolveOperatingMode } from '../../lib/LocalizationService';
+import { SonnenBatterieClient } from '../../service/SonnenBatterieClient';
 import { TimeOfUseSchedule } from '../../domain/TimeOfUse';
 import { BatteryDevice } from './device';
 module.exports = class SonnenBatterieDriver extends SonnenDriver {
@@ -82,8 +83,13 @@ module.exports = class SonnenBatterieDriver extends SonnenDriver {
   }
 
   private async handleSetTimeOfUse(args: { device: BatteryDevice, start: string, end: string, max_power: number }): Promise<void> {
-    await this.handleSetTimeOfUseInternal(args.device, args.start, args.end, args.max_power);
-  };
+    await this.runBatteryAction(
+      args.device,
+      (client) => client.setScheduleEntry(args.start, args.end, args.max_power),
+      "notification.setToU",
+      { startTime: args.start, endTime: args.end, maxPower: args.max_power },
+    );
+  }
 
   private async handleSetTimeOfUseByStartTimeAndHours(args: { device: BatteryDevice, start: string, hours: number, max_power: number }): Promise<void> {
     // Calculate end from timeStart and hours.
@@ -99,14 +105,29 @@ module.exports = class SonnenBatterieDriver extends SonnenDriver {
     const timeStart: string = `${timeStartHoursFormatted}:${timeStartMinutesFormatted}`;
     const timeEnd: string = `${timeEndHoursFormatted}:${timeEndMinutesFormatted}`;
 
-    await this.handleSetTimeOfUseInternal(args.device, timeStart, timeEnd, args.max_power);
+    await this.runBatteryAction(
+      args.device,
+      (client) => client.setScheduleEntry(timeStart, timeEnd, args.max_power),
+      "notification.setToU",
+      { startTime: timeStart, endTime: timeEnd, maxPower: args.max_power },
+    );
   }
 
-  private async handleSetTimeOfUseInternal(device: BatteryDevice, timeStart: string, timeEnd: string, maxPower: number) {
+  /**
+   * Shared body of the flow action cards: run the battery write, show the
+   * localized notification and immediately refresh the device UI. Failures
+   * surface as the localized error of the original cause.
+   */
+  private async runBatteryAction(
+    device: BatteryDevice,
+    action: (client: SonnenBatterieClient) => Promise<void>,
+    notificationKey: string,
+    notificationArgs: Record<string, string | number> = {},
+  ): Promise<void> {
     try {
-      await this.createSonnenBatterieClient(device).setScheduleEntry(timeStart, timeEnd, maxPower);
+      await action(this.createSonnenBatterieClient(device));
 
-      const notification = this.homey.__("notification.setToU", { startTime: timeStart, endTime: timeEnd, maxPower: maxPower });
+      const notification = this.homey.__(notificationKey, notificationArgs);
       await this.homey.notifications.createNotification({ excerpt: notification });
 
       await device.refreshState(); // immediately refresh UI
@@ -116,132 +137,82 @@ module.exports = class SonnenBatterieDriver extends SonnenDriver {
   }
 
   private async handleClearTimeOfUse(args: { device: BatteryDevice }): Promise<void> {
-    try {
-      await this.createSonnenBatterieClient(args.device).clearSchedule(); // Set empty schedule
-      
-      const notification = this.homey.__("notification.clearedToU");
-      await this.homey.notifications.createNotification({ excerpt: notification });
-      
-      await args.device.refreshState(); // immediately refresh UI
-    } catch (error) {
-      throwLocalizedError(error);
-    }
+    await this.runBatteryAction(args.device, (client) => client.clearSchedule(), "notification.clearedToU");
   }
 
   private async handlePauseTimeOfUse(args: { device: BatteryDevice, start: string; end: string }): Promise<void> {
-    const timeStart = args.start;
-    const timeEnd = args.end;
-
-    try {
-      await this.createSonnenBatterieClient(args.device).setScheduleEntry(timeStart, timeEnd, 0);
-      
-      const notification = this.homey.__("notification.pausedToU", { startTime: timeStart, endTime: timeEnd});
-      await this.homey.notifications.createNotification({ excerpt: notification });
-
-      await args.device.refreshState(); // immediately refresh UI
-    } catch (error) {
-      throwLocalizedError(error);
-    }
+    await this.runBatteryAction(
+      args.device,
+      (client) => client.setScheduleEntry(args.start, args.end, 0),
+      "notification.pausedToU",
+      { startTime: args.start, endTime: args.end },
+    );
   }
 
   private async handleSetTimeOfUseSchedule(args: { device: BatteryDevice, schedule: string }): Promise<void> {
-    try {
-      const schedule = TimeOfUseSchedule.fromString(args.schedule);
-      await this.createSonnenBatterieClient(args.device).setSchedule(schedule);
-
-      // Empty input clears the schedule, mirroring the device settings dialog.
-      const isScheduleEmpty = schedule.getSchedule().length === 0;
-      const notification = this.homey.__(
-        isScheduleEmpty ? "notification.clearedToU" : "notification.setToUSchedule",
-        { schedule: schedule.toString() }
-      );
-      await this.homey.notifications.createNotification({ excerpt: notification });
-
-      await args.device.refreshState(); // immediately refresh UI
-    } catch (error) {
-      throwLocalizedError(error);
-    }
+    const schedule = TimeOfUseSchedule.fromString(args.schedule);
+    // Empty input clears the schedule, mirroring the device settings dialog.
+    const isScheduleEmpty = schedule.getSchedule().length === 0;
+    await this.runBatteryAction(
+      args.device,
+      (client) => client.setSchedule(schedule),
+      isScheduleEmpty ? "notification.clearedToU" : "notification.setToUSchedule",
+      { schedule: schedule.toString() },
+    );
   }
 
   private async handleStartTimeOfUse(args: { device: BatteryDevice, power: number }): Promise<void> {
-    try {
-      await this.createSonnenBatterieClient(args.device).setScheduleEntry("00:00", "23:59", args.power); // Set full schedule
-      
-      const notification = this.homey.__("notification.startedToU");
-      await this.homey.notifications.createNotification({ excerpt: notification });
-      
-      await args.device.refreshState(); // immediately refresh UI
-    } catch (error) {
-      throwLocalizedError(error);
-    }
+    await this.runBatteryAction(
+      args.device,
+      (client) => client.setScheduleEntry("00:00", "23:59", args.power), // Set full schedule
+      "notification.startedToU",
+    );
   }
 
   private async handleSwitchOperatingMode(args: { device: BatteryDevice, operating_mode: string }): Promise<void> {
-    try {
-      await this.createSonnenBatterieClient(args.device).setOperatingMode(args.operating_mode);
-      const operatingModeText = resolveOperatingMode(args.operating_mode);
-
-      const notification = this.homey.__("notification.changedOperatingMode", { operatingMode: operatingModeText });
-      await this.homey.notifications.createNotification({ excerpt: notification });
-
-      await args.device.refreshState(); // immediately refresh UI
-    } catch (error) {
-      throwLocalizedError(error);
-    }
+    await this.runBatteryAction(
+      args.device,
+      (client) => client.setOperatingMode(args.operating_mode),
+      "notification.changedOperatingMode",
+      { operatingMode: resolveOperatingMode(args.operating_mode) },
+    );
   }
 
   private async handleSetPrognosisCharging(args: { device: BatteryDevice, active: boolean }): Promise<void> {
-    try {
-      await this.createSonnenBatterieClient(args.device).setPrognosisCharging(args.active)
-
-      const state = this.homey.__(args.active ? "active" : "inactive");
-      const notification = this.homey.__("notification.changedPrognosisCharging", { state: state });
-      await this.homey.notifications.createNotification({ excerpt: notification });  
-
-      await args.device.refreshState(); // immediately refresh UI
-    } catch (error) {
-      throwLocalizedError(error);
-    }
+    await this.runBatteryAction(
+      args.device,
+      (client) => client.setPrognosisCharging(args.active),
+      "notification.changedPrognosisCharging",
+      { state: this.homey.__(args.active ? "active" : "inactive") },
+    );
   }
 
   private async handleManualCharging(args: { device: BatteryDevice, power: number }): Promise<void> {
-    try {
-      await this.createSonnenBatterieClient(args.device).setSetpoint('charge', args.power);
-
-      const notification = this.homey.__("notification.startedManualCharging", { maxPower: args.power });
-      await this.homey.notifications.createNotification({ excerpt: notification });  
-
-      await args.device.refreshState(); // immediately refresh UI
-    } catch (error) {
-      throwLocalizedError(error);
-    }
+    await this.runBatteryAction(
+      args.device,
+      (client) => client.setSetpoint('charge', args.power),
+      "notification.startedManualCharging",
+      { maxPower: args.power },
+    );
   }
 
   private async handleManualDischarging(args: { device: BatteryDevice, power: number }): Promise<void> {
-    try {
-      await this.createSonnenBatterieClient(args.device).setSetpoint('discharge', args.power);
-
-      const notification = this.homey.__("notification.startedManualDischarging", { maxPower: args.power });
-      await this.homey.notifications.createNotification({ excerpt: notification });  
-
-      await args.device.refreshState(); // immediately refresh UI
-    } catch (error) {
-      throwLocalizedError(error);
-    }
+    await this.runBatteryAction(
+      args.device,
+      (client) => client.setSetpoint('discharge', args.power),
+      "notification.startedManualDischarging",
+      { maxPower: args.power },
+    );
   }
 
   private async handleSetBackupBuffer(args: { device: BatteryDevice, percent: number }): Promise<void> {
     const percent = Math.round(args.percent);
-    try {
-      await this.createSonnenBatterieClient(args.device).setBackupBuffer(percent);
-
-      const notification = this.homey.__("notification.changedBackupBuffer", { percent: percent });
-      await this.homey.notifications.createNotification({ excerpt: notification });
-
-      await args.device.refreshState(); // immediately refresh UI
-    } catch (error) {
-      throwLocalizedError(error);
-    }
+    await this.runBatteryAction(
+      args.device,
+      (client) => client.setBackupBuffer(percent),
+      "notification.changedBackupBuffer",
+      { percent },
+    );
   }
 
   private async handleBatteryLevelBelow(args: { device: Homey.Device, percentage: number }): Promise<boolean> {

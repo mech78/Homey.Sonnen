@@ -1,5 +1,5 @@
 /**
- * Pure energy-flow logic for the "Sonnen Energiefluss" dashboard widget.
+ * Pure energy-flow logic for the "Sonnen Energy Flow" dashboard widget.
  *
  * The device capabilities only provide per-node power totals (production,
  * consumption, grid import/export, battery charge/discharge). The widget's
@@ -175,24 +175,33 @@ export class EnergyFlow {
   }
 
   /**
-   * Live self-supply share of the current household consumption in percent:
-   * which share is supplied by solar and battery right now (vs. the grid).
+   * Live autarky share of the current household consumption in percent —
+   * the same quantity as the household device's daily `autarky_capability`
+   * (100 × (1 − grid import / consumption)), but instantaneous instead of
+   * energy-integrated. The live view makes the time basis implicit, so
+   * both deliberately share one term per language.
+   *
+   * Computed from the grid import (not from the solar/battery house flows)
+   * for exact parity with the device formula. Battery coverage counts as
+   * grid-independent on both sides regardless of how the battery was
+   * charged — same provenance caveat, consistently applied.
    *
    * Returns `null` when there is no measurable consumption (<= 0) — the
    * share is undefined there, never 0 or 100, and the widget renders
-   * "- % Self-supply" to avoid flickering. Division by zero is impossible:
-   * the denominator is checked before the division.
+   * "- % <term>" to avoid flickering. Both variants clamp to 0-100: this
+   * one for display, the device variant via the shared
+   * `SonnenMeterDevice.remainingPercentage` helper.
    */
-  public static selfSupplyShare(
-    flows: Pick<FlowAllocation, 'solar-house' | 'battery-house'>,
+  public static autarkyShare(
+    gridImportW: number,
     consumptionW: number,
   ): number | null {
     const consumption = this.sanitize(consumptionW);
     if (consumption <= 0) {
       return null;
     }
-    const own = this.sanitize(flows['solar-house']) + this.sanitize(flows['battery-house']);
-    return Math.min(100, own / consumption * 100);
+    const gridImport = this.sanitize(gridImportW);
+    return Math.min(100, Math.max(0, 100 - gridImport / consumption * 100));
   }
 
   private static sanitize(value: unknown): number {
