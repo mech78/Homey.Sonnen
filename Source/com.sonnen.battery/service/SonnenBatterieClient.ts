@@ -17,22 +17,7 @@ export class SonnenBatterieClient {
   }
 
   public async setSchedule(schedule: TimeOfUseSchedule): Promise<void> {
-    try {
-      const response = await fetch(`${this.getBaseUrl()}/api/v2/configurations`, {
-        method: "PUT",
-        headers: this.getHeaders(),
-        body: JSON.stringify({ EM_ToU_Schedule: `${schedule.toJSONString()}` })
-      });
-
-      if (!response.ok) {
-        throw await SonnenBatterieClient.createFetchError(response);
-      }
-    } catch (error) {
-      if (error instanceof LocalizedError) {
-        throw error;
-      }
-      throw SonnenBatterieClient.getLocalizedError(error);
-    }
+    await this.putConfigurations({ EM_ToU_Schedule: `${schedule.toJSONString()}` });
   }
 
   public async setScheduleEntry(timeStart: string, timeEnd: string, max_power: number): Promise<void> {
@@ -44,42 +29,12 @@ export class SonnenBatterieClient {
   }
 
   public async setOperatingMode(mode: string): Promise<void> {
-    try {
-      const response = await fetch(`${this.getBaseUrl()}/api/v2/configurations`, {
-        method: "PUT",
-        headers: this.getHeaders(),
-        body: JSON.stringify({ "EM_OperatingMode": mode })
-      });
-
-      if (!response.ok) {
-        throw await SonnenBatterieClient.createFetchError(response);
-      }
-    } catch (error) {
-      if (error instanceof LocalizedError) {
-        throw error;
-      }
-      throw SonnenBatterieClient.getLocalizedError(error);
-    }
+    await this.putConfigurations({ "EM_OperatingMode": mode });
   }
 
   public async setPrognosisCharging(active: boolean): Promise<void> {
     const prognosis_charging = active ? 1 : 0;
-    try {
-      const response = await fetch(`${this.getBaseUrl()}/api/v2/configurations`, {
-        method: "PUT",
-        headers: this.getHeaders(),
-        body: JSON.stringify({ "EM_Prognosis_Charging": prognosis_charging })
-      });
-
-      if (!response.ok) {
-        throw await SonnenBatterieClient.createFetchError(response);
-      }
-    } catch (error) {
-      if (error instanceof LocalizedError) {
-        throw error;
-      }
-      throw SonnenBatterieClient.getLocalizedError(error);
-    }
+    await this.putConfigurations({ "EM_Prognosis_Charging": prognosis_charging });
   }
 
   /**
@@ -91,23 +46,7 @@ export class SonnenBatterieClient {
     if (!isValidBackupBuffer(percent)) {
       throw new LocalizedError("error.validation.backupBuffer");
     }
-
-    try {
-      const response = await fetch(`${this.getBaseUrl()}/api/v2/configurations`, {
-        method: "PUT",
-        headers: this.getHeaders(),
-        body: JSON.stringify({ "EM_USOC": `${percent}` })
-      });
-
-      if (!response.ok) {
-        throw await SonnenBatterieClient.createFetchError(response);
-      }
-    } catch (error) {
-      if (error instanceof LocalizedError) {
-        throw error;
-      }
-      throw SonnenBatterieClient.getLocalizedError(error);
-    }
+    await this.putConfigurations({ "EM_USOC": `${percent}` });
   }
 
   public async setSetpoint(direction: 'charge' | 'discharge', watts: number): Promise<void> {
@@ -260,6 +199,30 @@ export class SonnenBatterieClient {
   public static isSameDevice(device: number, homeyDeviceId: string): boolean {
     const batterySerialNumber = "" + device;
     return homeyDeviceId.startsWith(batterySerialNumber);
+  }
+
+  /**
+   * PUTs a partial configurations payload to the battery and translates
+   * failures into localized errors. Shared by every configuration write
+   * (schedule, operating mode, prognosis charging, backup buffer).
+   */
+  private async putConfigurations(payload: Record<string, unknown>): Promise<void> {
+    try {
+      const response = await fetch(`${this.getBaseUrl()}/api/v2/configurations`, {
+        method: "PUT",
+        headers: this.getHeaders(),
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        throw await SonnenBatterieClient.createFetchError(response);
+      }
+    } catch (error) {
+      if (error instanceof LocalizedError) {
+        throw error;
+      }
+      throw SonnenBatterieClient.getLocalizedError(error);
+    }
   }
 
   private getBaseUrl(): string {
