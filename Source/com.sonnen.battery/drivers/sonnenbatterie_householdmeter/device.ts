@@ -21,9 +21,14 @@ module.exports = class HouseholdMeterDevice extends SonnenDevice {
         ? 0
         : currentState.todayMinConsumption_Wh);
 
-    const percentageGridConsumption = (currentState.totalDailyGridConsumption_Wh / currentState.totalDailyConsumption_Wh) * 100;
-    const percentageSelfProduction = 100 - percentageGridConsumption;
-    this.setCapabilityValue('autarky_capability', +percentageSelfProduction);
+    // Guard: right after midnight the daily counters are 0, so the quotient
+    // would be 0/0 = NaN and the capability write would fail. Skip the write
+    // (keep the last known good value) until the first real sample arrives.
+    if (Number.isFinite(currentState.totalDailyConsumption_Wh) && currentState.totalDailyConsumption_Wh > 0) {
+      const percentageGridConsumption = (currentState.totalDailyGridConsumption_Wh / currentState.totalDailyConsumption_Wh) * 100;
+      const percentageSelfProduction = Math.min(100, Math.max(0, 100 - percentageGridConsumption));
+      this.setCapabilityValue('autarky_capability', percentageSelfProduction);
+    }
   };
 
   async onInit() {

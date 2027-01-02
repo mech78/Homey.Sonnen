@@ -18,9 +18,14 @@ module.exports = class SolarPanelDevice extends SonnenDevice {
     this.setCapabilityValue('meter_power', currentState.totalProduction_Wh / 1000);
     this.setCapabilityValue('production_today_max_capability', currentState.todayMaxProduction_Wh);
 
-    const percentageGridFeedIn = (currentState.totalDailyGridFeedIn_Wh / currentState.totalDailyProduction_Wh) * 100;
-    const percentageSelfConsumption = 100 - percentageGridFeedIn;
-    this.setCapabilityValue('self_consumption_capability', +percentageSelfConsumption);
+    // Guard: right after midnight the daily counters are 0, so the quotient
+    // would be 0/0 = NaN and the capability write would fail. Skip the write
+    // (keep the last known good value) until the first real sample arrives.
+    if (Number.isFinite(currentState.totalDailyProduction_Wh) && currentState.totalDailyProduction_Wh > 0) {
+      const percentageGridFeedIn = (currentState.totalDailyGridFeedIn_Wh / currentState.totalDailyProduction_Wh) * 100;
+      const percentageSelfConsumption = Math.min(100, Math.max(0, 100 - percentageGridFeedIn));
+      this.setCapabilityValue('self_consumption_capability', percentageSelfConsumption);
+    }
   }
 
   async onInit() {
