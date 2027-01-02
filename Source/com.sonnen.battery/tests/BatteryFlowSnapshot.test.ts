@@ -1,6 +1,7 @@
-import { BatteryFlowSnapshot, StatusJson } from '../domain/BatteryFlowSnapshot';
+import { BatteryFlowSnapshot } from '../domain/BatteryFlowSnapshot';
+import { SonnenStatusJson } from '../domain/SonnenStatus';
 
-const status = (overrides: Partial<StatusJson>): StatusJson => ({
+const status = (overrides: Partial<SonnenStatusJson>): SonnenStatusJson => ({
   Production_W: 0,
   Consumption_W: 0,
   GridFeedIn_W: 0,
